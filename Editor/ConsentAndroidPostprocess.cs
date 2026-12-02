@@ -47,21 +47,21 @@ namespace RiseOn.Consent.Editor {
             metaData.SetAttribute("name", AndroidNamespace, AppIdKey);
             metaData.SetAttribute("value", AndroidNamespace, appId);
             document.Save(ownPath);
-        }
 
-        private static IEnumerable<string> Manifests(string folder) {
-            foreach (var file in Directory.EnumerateFiles(folder, "AndroidManifest.xml")) yield return file;
+            static IEnumerable<string> Manifests(string folder) {
+                foreach (var file in Directory.EnumerateFiles(folder, "AndroidManifest.xml")) yield return file;
 
-            foreach (var child in Directory.EnumerateDirectories(folder)) {
-                if (skippedFolders.Contains(Path.GetFileName(child))) continue;
-                foreach (var file in Manifests(child)) yield return file;
+                foreach (var child in Directory.EnumerateDirectories(folder)) {
+                    if (skippedFolders.Contains(Path.GetFileName(child))) continue;
+                    foreach (var file in Manifests(child)) yield return file;
+                }
             }
-        }
 
-        private static IEnumerable<string> AppIds(string manifestPath) {
-            var document = new XmlDocument();
-            document.Load(manifestPath);
-            return document.SelectSingleNode("/manifest/application") is XmlElement application ? MetaData(application).Select(element => element.GetAttribute("value", AndroidNamespace)) : Enumerable.Empty<string>();
+            static IEnumerable<string> AppIds(string manifestPath) {
+                var document = new XmlDocument();
+                document.Load(manifestPath);
+                return document.SelectSingleNode("/manifest/application") is XmlElement application ? MetaData(application).Select(element => element.GetAttribute("value", AndroidNamespace)) : Enumerable.Empty<string>();
+            }
         }
 
         private static IEnumerable<XmlElement> MetaData(XmlElement application) {

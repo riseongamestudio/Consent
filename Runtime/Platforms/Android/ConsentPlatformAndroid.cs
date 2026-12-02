@@ -51,6 +51,7 @@ namespace RiseOn.Consent.Platforms.Android {
             return bridge.CallStatic<T>(method, activity);
         }
 
+        [UnityEngine.Scripting.Preserve]
         private sealed class NoticeListener : AndroidJavaProxy {
             private readonly Action callback;
 
@@ -64,6 +65,7 @@ namespace RiseOn.Consent.Platforms.Android {
             }
         }
 
+        [UnityEngine.Scripting.Preserve]
         private sealed class Listener : AndroidJavaProxy {
             private readonly Action<ConsentException> callback;
 

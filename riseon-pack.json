@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "repository": "riseongamestudio/Consent",
+  "packages": [
+    {
+      "name": "com.riseon.consent",
+      "path": ".",
+      "namespace": "RiseOn.Consent"
+    }
+  ]
+}

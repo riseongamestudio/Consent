@@ -24,39 +24,39 @@ namespace RiseOn.Consent {
         public const string DefaultTrackingPrompt = "This lets the game show ads that suit you better, which keeps it free.";
 
         [SerializeField]
-        private string adMobAppIdAndroid;
+        internal string adMobAppIdAndroid;
 
         [SerializeField]
-        private string adMobAppIdIOS;
+        internal string adMobAppIdIOS;
 
         [SerializeField]
-        private bool adMobAppIdAndroidTest;
+        internal bool adMobAppIdAndroidTest;
 
         [SerializeField]
-        private bool adMobAppIdIOSTest;
+        internal bool adMobAppIdIOSTest;
 
         [SerializeField, Tooltip("The game is for children: UMP treats every player as under the age of consent and iOS never asks for tracking.")]
-        private bool childDirected;
+        internal bool childDirected;
 
         [SerializeField]
-        private string trackingPrompt;
+        internal string trackingPrompt;
 
         // Both platforms' page, or Android's alone while split.
         [SerializeField]
-        private string privacyPolicyUrl = DefaultPrivacyPolicyUrl;
+        internal string privacyPolicyUrl = DefaultPrivacyPolicyUrl;
 
         [SerializeField]
-        private bool privacyPolicyUrlSplit;
+        internal bool privacyPolicyUrlSplit;
 
         [SerializeField]
-        private string privacyPolicyUrlIOS;
+        internal string privacyPolicyUrlIOS;
 
         [SerializeField, LabelText("Region")]
-        private ConsentDebugGeography debugGeography;
+        internal ConsentDebugGeography debugGeography;
 
         [SerializeField, SectionList(Item = "device", Foldable = true), LabelText("Test devices")]
         [Tooltip("The devices the testing region applies to. A device prints its id the first time the game starts on it: search logcat for addTestDeviceHashedId, or the Xcode console for testDeviceIdentifiers.")]
-        private string[] testDeviceHashedIds = Array.Empty<string>();
+        internal string[] testDeviceHashedIds = Array.Empty<string>();
 
         // Google's sample app ids, from the Google Mobile Ads quick-start pages.
         private const string SampleAppIdAndroid = "ca-app-pub-3940256099942544~3347511713";

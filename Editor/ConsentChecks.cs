@@ -24,21 +24,25 @@ namespace RiseOn.Consent.Editor {
         public void OnPreprocessBuild(BuildReport report) {
             var target = report.summary.platform;
             if (target is not BuildTarget.Android and not BuildTarget.iOS) {
-                Debug.LogWarning($"Consent: com.riseon.consent runs on Android and iOS only; in this {target} build it logs an error at launch and completes with nothing allowed.");
-                return;
+                throw new BuildFailedException($"Consent: {target} is unsupported; choose Android or iOS in Build Profiles.");
             }
 
             // A plugin's empty copy of the app ids takes Consent's, as a plugin added since has; a differing one is an issue below.
             if (SettingsAssetUtils.FindPath<ConsentSettings>(ConsentSettings.ResourceName) != null) ConsentAdapter.SyncAll(ConsentSettingsProvider.Find(), emptyOnly: true);
 
-            var issues   = Issues().Where(issue => issue.Concerns(target)).ToList();
+            var issues   = Issues(target).Where(issue => issue.Concerns(target)).ToList();
             var blocking = issues.Where(issue => issue.Blocking).Select(issue => issue.Message).ToList();
             if (blocking.Count > 0) throw new BuildFailedException("Consent: fix these before building, the settings page has a button for most:\n- " + string.Join("\n- ", blocking));
 
             foreach (var issue in issues) Debug.LogWarning("Consent: " + issue.Message);
         }
 
-        public static IEnumerable<SettingsIssue> Issues() {
+        public static IEnumerable<SettingsIssue> Issues(BuildTarget target = BuildTarget.NoTarget) {
+            if (target is BuildTarget.NoTarget) target = EditorUserBuildSettings.activeBuildTarget;
+            if (target is not BuildTarget.Android and not BuildTarget.iOS) {
+                yield return new SettingsIssue(BuildTarget.NoTarget, true, "Consent builds require Android or iOS.", "Build Profiles", () => EditorApplication.ExecuteMenuItem("File/Build Profiles"));
+            }
+
             var path = SettingsAssetUtils.FindPath<ConsentSettings>(ConsentSettings.ResourceName);
             if (path == null) {
                 yield return new SettingsIssue(BuildTarget.NoTarget, true, $"The project has no Consent settings yet ({Where}).", "Create", () => ConsentSettingsProvider.LoadOrCreate());
@@ -50,43 +54,43 @@ namespace RiseOn.Consent.Editor {
             }
 
             var settings = ConsentSettingsProvider.Find();
-            foreach (var issue in AppId(settings, settings.AdMobAppIdAndroid, BuildTarget.Android, "adMobAppIdAndroid")) yield return issue;
-            foreach (var issue in AppId(settings, settings.AdMobAppIdIOS, BuildTarget.iOS, "adMobAppIdIOS")) yield return issue;
+            foreach (var issue in AppId(settings, settings.AdMobAppIdAndroid, BuildTarget.Android, nameof(ConsentSettings.adMobAppIdAndroid))) yield return issue;
+            foreach (var issue in AppId(settings, settings.AdMobAppIdIOS, BuildTarget.iOS, nameof(ConsentSettings.adMobAppIdIOS))) yield return issue;
 
             // Not blocking: a test build uses the sample app on purpose.
-            if (settings.AdMobAppIdAndroidTest) yield return new SettingsIssue(BuildTarget.Android, false, SampleApp("Android"), fieldAsset: settings, fieldPath: "adMobAppIdAndroid");
-            if (settings.AdMobAppIdIOSTest) yield return new SettingsIssue(BuildTarget.iOS, false, SampleApp("iOS"), fieldAsset: settings, fieldPath: "adMobAppIdIOS");
+            if (settings.AdMobAppIdAndroidTest) yield return new SettingsIssue(BuildTarget.Android, false, SampleApp("Android"), fieldAsset: settings, fieldPath: nameof(ConsentSettings.adMobAppIdAndroid));
+            if (settings.AdMobAppIdIOSTest) yield return new SettingsIssue(BuildTarget.iOS, false, SampleApp("iOS"), fieldAsset: settings, fieldPath: nameof(ConsentSettings.adMobAppIdIOS));
 
             if (settings.PrivacyPolicyUrlSplit) {
-                foreach (var issue in PrivacyPolicy(settings, BuildTarget.Android, ios: false, "privacyPolicyUrl")) yield return issue;
-                foreach (var issue in PrivacyPolicy(settings, BuildTarget.iOS, ios: true, "privacyPolicyUrlIOS")) yield return issue;
+                foreach (var issue in PrivacyPolicy(settings, BuildTarget.Android, ios: false, nameof(ConsentSettings.privacyPolicyUrl))) yield return issue;
+                foreach (var issue in PrivacyPolicy(settings, BuildTarget.iOS, ios: true, nameof(ConsentSettings.privacyPolicyUrlIOS))) yield return issue;
             } else {
-                foreach (var issue in PrivacyPolicy(settings, BuildTarget.NoTarget, ios: false, "privacyPolicyUrl")) yield return issue;
+                foreach (var issue in PrivacyPolicy(settings, BuildTarget.NoTarget, ios: false, nameof(ConsentSettings.privacyPolicyUrl))) yield return issue;
             }
 
             foreach (var adapter in ConsentAdapter.All) {
                 foreach (var issue in adapter.Issues(settings)) yield return issue;
             }
-        }
 
-        private static string SampleApp(string platform) {
-            return $"Test is on for the {platform} AdMob app id: a build uses Google's sample app, which no consent message or ad unit of the game's belongs to; turn it off before a store build.";
-        }
+            static string SampleApp(string platform) {
+                return $"Test is on for the {platform} AdMob app id: a build uses Google's sample app, which no consent message or ad unit of the game's belongs to; turn it off before a store build.";
+            }
 
-        // The game's privacy button and the notice open it in a browser.
-        private static IEnumerable<SettingsIssue> PrivacyPolicy(ConsentSettings settings, BuildTarget target, bool ios, string urlField) {
-            var url = settings.PrivacyPolicyUrl(ios);
-            if (Uri.TryCreate(url, UriKind.Absolute, out var page) && (page.Scheme == Uri.UriSchemeHttps || page.Scheme == Uri.UriSchemeHttp)) yield break;
+            // The game's privacy button and the notice open it in a browser.
+            static IEnumerable<SettingsIssue> PrivacyPolicy(ConsentSettings settings, BuildTarget target, bool ios, string urlField) {
+                var url = settings.PrivacyPolicyUrl(ios);
+                if (Uri.TryCreate(url, UriKind.Absolute, out var page) && (page.Scheme == Uri.UriSchemeHttps || page.Scheme == Uri.UriSchemeHttp)) yield break;
 
-            var which = target is BuildTarget.NoTarget ? "" : $" {target}";
-            yield return new SettingsIssue(target, true, url.Length == 0 ? $"The{which} privacy policy URL is empty." : $"\"{url}\" is not a web page's address, which starts with https://.", fieldAsset: settings, fieldPath: urlField);
-        }
+                var which = target is BuildTarget.NoTarget ? "" : $" {target}";
+                yield return new SettingsIssue(target, true, url.Length == 0 ? $"The{which} privacy policy URL is empty." : $"\"{url}\" is not a web page's address, which starts with https://.", fieldAsset: settings, fieldPath: urlField);
+            }
 
-        private static IEnumerable<SettingsIssue> AppId(ConsentSettings settings, string appId, BuildTarget target, string field) {
-            if (appId.Length == 0) {
-                yield return new SettingsIssue(target, true, $"No AdMob {target} app id; UMP reads its consent form by it.", fieldAsset: settings, fieldPath: field);
-            } else if (!appIdFormat.IsMatch(appId)) {
-                yield return new SettingsIssue(target, true, $"\"{appId}\" is not an AdMob app id, which reads ca-app-pub-<publisher>~<app>; an ad unit id has a / instead.", fieldAsset: settings, fieldPath: field);
+            static IEnumerable<SettingsIssue> AppId(ConsentSettings settings, string appId, BuildTarget target, string field) {
+                if (appId.Length == 0) {
+                    yield return new SettingsIssue(target, true, $"No AdMob {target} app id; UMP reads its consent form by it.", fieldAsset: settings, fieldPath: field);
+                } else if (!appIdFormat.IsMatch(appId)) {
+                    yield return new SettingsIssue(target, true, $"\"{appId}\" is not an AdMob app id, which reads ca-app-pub-<publisher>~<app>; an ad unit id has a / instead.", fieldAsset: settings, fieldPath: field);
+                }
             }
         }
     }

@@ -12,7 +12,20 @@ namespace RiseOn.Consent.Editor.Adapters {
     /// Consent reads the plugin's settings before the build, so a conflict stops the build however late the plugin writes, names the plugin in the message, and offers the fix.<br/>
     /// Plugins without an adapter are only caught by the checks on the build output.
     /// </summary>
+    [InitializeOnLoad]
     internal abstract class ConsentAdapter {
+        private static readonly HashSet<UnityEngine.Object> editedAssets = new();
+
+        static ConsentAdapter() {
+            Undo.undoRedoPerformed += SaveEditedAssets;
+
+            static void SaveEditedAssets() {
+                foreach (var asset in editedAssets) {
+                    if (asset) DeferredSave.Request(asset);
+                }
+            }
+        }
+
         public static readonly ConsentAdapter[] All = { new GoogleMobileAdsAdapter(), new AppLovinAdapter(), new LevelPlayAdapter() };
 
         public abstract string Name { get; }
@@ -24,6 +37,7 @@ namespace RiseOn.Consent.Editor.Adapters {
 
         /// <summary>Every adapter's <see cref="Sync"/>.</summary>
         public static void SyncAll(ConsentSettings settings, bool emptyOnly = false) {
+            editedAssets.Add(settings);
             foreach (var adapter in All) adapter.Sync(settings, emptyOnly);
         }
 
@@ -61,13 +75,15 @@ namespace RiseOn.Consent.Editor.Adapters {
             var i = Field(asset, ios);
             if (a == null || i == null) return;
 
-            var changed = Write(a, settings.AdMobAppIdAndroid) | Write(i, settings.AdMobAppIdIOS);
+            var changed = Write(a, settings.AdMobAppIdAndroid, emptyOnly) | Write(i, settings.AdMobAppIdIOS, emptyOnly);
             if (!changed) return;
 
-            asset.ApplyModifiedPropertiesWithoutUndo();
+            if (emptyOnly) asset.ApplyModifiedPropertiesWithoutUndo();
+            else asset.ApplyModifiedProperties();
+            editedAssets.Add(asset.targetObject);
             DeferredSave.Request(asset.targetObject);
 
-            bool Write(SerializedProperty field, string value) {
+            static bool Write(SerializedProperty field, string value, bool emptyOnly) {
                 var theirs = field.stringValue?.Trim() ?? "";
                 if (theirs == value || emptyOnly && theirs.Length > 0) return false;
 
@@ -86,20 +102,20 @@ namespace RiseOn.Consent.Editor.Adapters {
                 yield break;
             }
 
-            foreach (var issue in AppId(Field(asset, android), settings.AdMobAppIdAndroid, BuildTarget.Android, where)) yield return issue;
-            foreach (var issue in AppId(Field(asset, ios), settings.AdMobAppIdIOS, BuildTarget.iOS, where)) yield return issue;
-        }
+            foreach (var issue in AppId(this, Field(asset, android), settings.AdMobAppIdAndroid, BuildTarget.Android, where)) yield return issue;
+            foreach (var issue in AppId(this, Field(asset, ios), settings.AdMobAppIdIOS, BuildTarget.iOS, where)) yield return issue;
 
-        private IEnumerable<SettingsIssue> AppId(SerializedProperty field, string consent, BuildTarget target, string where) {
-            var theirs = field?.stringValue?.Trim() ?? "";
-            if (theirs.Length == 0 || theirs == consent) yield break;
+            static IEnumerable<SettingsIssue> AppId(ConsentAdapter context, SerializedProperty field, string consent, BuildTarget target, string where) {
+                var theirs = field?.stringValue?.Trim() ?? "";
+                if (theirs.Length == 0 || theirs == consent) yield break;
 
-            var platform = target is BuildTarget.Android ? "Android" : "iOS";
-            yield return new SettingsIssue(target, true, $"{Name} has AdMob {platform} app id {theirs}, the project's is {Quote(consent)} ({where}).", "Use it", () => ConsentAppIdField.Set(target, theirs));
-        }
+                var platform = target is BuildTarget.Android ? "Android" : "iOS";
+                yield return new SettingsIssue(target, true, $"{context.Name} has AdMob {platform} app id {theirs}, the project's is {Quote(consent)} ({where}).", "Use it", () => ConsentAppIdField.Set(target, theirs));
 
-        private static string Quote(string value) {
-            return value.Length == 0 ? "empty" : value;
+                static string Quote(string value) {
+                    return value.Length is 0 ? "empty" : value;
+                }
+            }
         }
     }
 

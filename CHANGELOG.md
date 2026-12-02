@@ -6,6 +6,47 @@ Mọi thay đổi đáng kể của `com.riseon.consent` được ghi ở đây.
 
 ## [Unreleased]
 
+### Sửa
+
+- Người bảo trì dùng cùng revision tooling cho launcher, lint và release; validator kiểm meta/GUID ở gốc plugin `.androidlib`.
+
+### Đồng bộ chung
+
+- Người bảo trì dùng launcher, checklist và workflow lint/release cùng revision UPM có kiểm SHA/digest. Dev chạy `python tools/riseon.py check` theo CONTRIBUTING; repo nguồn giữ tooling ngoài archive package.
+
+- Dev chạy Editor với Input System vẫn nhận đúng input module; nhánh mặc định nằm sau compile guard để người bảo trì không phải đọc nhánh `#else`.
+
+### Đồng bộ chung
+
+- Người dùng tra repository nguồn từ metadata package và cài đúng version của manifest trong ví dụ README. Người bảo trì kiểm bytes C# trong worktree, Git blob và archive trước khi phát hành; version giữ nguyên tới bước phát hành.
+
+### Thêm
+
+- Dev viết adapter SDK dùng `ConsentFlow.RegisterPreRequestGate(Func<UniTask>)` tại
+  `BeforeSceneLoad` để đợi SDK khởi tạo trước mỗi UMP request. Gate lỗi truyền nguyên
+  exception vào hai task kết quả và không gọi UMP; project không đăng ký gate vẫn chạy ngay.
+- Android đóng gói consumer rules giữ tên bridge UMP, notice và callback JNI khi minify.
+
+### Đổi
+
+- Dev chỉ build Android hoặc iOS; pack chặn target khác trước build. Editor vẫn có preview.
+- Game chỉ đọc `ConsentState` do luồng trả về; constructor đổi từ public thành internal.
+  Khi nâng cấp, bỏ các lời gọi `new ConsentState(...)` và lấy trạng thái từ `ConsentFlow`.
+- Dev cần `com.riseon.utils` tối thiểu 3.0.0 để dùng callback Alt+click mới của section.
+- Android và iOS implementation cùng được compile trong Editor, với runtime guard giữ native call đúng nền tảng.
+
+### Sửa
+
+- Dữ liệu GPP thiếu header, Fibonacci, range hoặc payload báo `FormatException` có ngữ
+  cảnh, để luồng giữ chính sách opt-out khi không đọc được lựa chọn.
+- Dev sửa App ID rồi Undo/Redo sẽ khôi phục đồng thời Consent và bản sao GMA/MAX/LevelPlay
+  trong một bước, rồi lưu qua DeferredSave. Build chỉ điền bản sao rỗng, giữ lỗi mismatch.
+- Thiếu bootstrap trên nền tảng hỗ trợ báo lỗi qua task thay vì hoàn tất thành công.
+- Trang settings đặt tracking prompt ngay dưới Child Directed và thụt một mức;
+  Alt+click Testing áp dụng tới các field con. Các field của pack dùng `nameof`.
+- Dev bảo trì pack tìm helper riêng ngay cuối hàm sở hữu; các helper là static
+  local function và nhận context qua tham số khi cần.
+
 ## [2.1.0] - 2026-11-28
 
 ### Thêm

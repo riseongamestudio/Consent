@@ -24,16 +24,19 @@ namespace RiseOn.Consent.Editor {
             if (serialized == null || serialized.targetObject != settings) serialized = new SerializedObject(settings);
 
             serialized.Update();
-            var android     = serialized.FindProperty("adMobAppIdAndroid");
-            var ios         = serialized.FindProperty("adMobAppIdIOS");
-            var androidTest = serialized.FindProperty("adMobAppIdAndroidTest");
-            var iosTest     = serialized.FindProperty("adMobAppIdIOSTest");
+            var android     = serialized.FindProperty(nameof(ConsentSettings.adMobAppIdAndroid));
+            var ios         = serialized.FindProperty(nameof(ConsentSettings.adMobAppIdIOS));
+            var androidTest = serialized.FindProperty(nameof(ConsentSettings.adMobAppIdAndroidTest));
+            var iosTest     = serialized.FindProperty(nameof(ConsentSettings.adMobAppIdIOSTest));
             var a  = android.stringValue;
             var i  = ios.stringValue;
             var at = androidTest.boolValue;
             var it = iosTest.boolValue;
             if (!PlatformFieldUtils.Draw(new GUIContent(label, Tooltip), ref a, ref i, test, ref at, ref it, settings, android.propertyPath, ios.propertyPath)) return;
 
+            Undo.IncrementCurrentGroup();
+            var group = Undo.GetCurrentGroup();
+            Undo.SetCurrentGroupName("Change Consent app IDs");
             android.stringValue   = a;
             ios.stringValue       = i;
             androidTest.boolValue = at;
@@ -42,6 +45,8 @@ namespace RiseOn.Consent.Editor {
 
             DeferredSave.Request(settings);
             ConsentAdapter.SyncAll(settings);
+            Undo.CollapseUndoOperations(group);
+            Undo.IncrementCurrentGroup();
         }
 
         /// <summary>Fills the empty ids of every SDK's settings file now: for a file an SDK has just made, or a network just turned on.</summary>
@@ -53,10 +58,15 @@ namespace RiseOn.Consent.Editor {
         internal static void Set(BuildTarget target, string appId) {
             var settings = ConsentSettingsProvider.LoadOrCreate();
             var asset    = new SerializedObject(settings);
-            asset.FindProperty(target is BuildTarget.iOS ? "adMobAppIdIOS" : "adMobAppIdAndroid").stringValue = appId;
+            Undo.IncrementCurrentGroup();
+            var group = Undo.GetCurrentGroup();
+            Undo.SetCurrentGroupName("Use Consent app ID");
+            asset.FindProperty(target is BuildTarget.iOS ? nameof(ConsentSettings.adMobAppIdIOS) : nameof(ConsentSettings.adMobAppIdAndroid)).stringValue = appId;
             asset.ApplyModifiedProperties();
-            AssetDatabase.SaveAssetIfDirty(settings);
+            DeferredSave.Request(settings);
             ConsentAdapter.SyncAll(settings);
+            Undo.CollapseUndoOperations(group);
+            Undo.IncrementCurrentGroup();
         }
     }
 }

@@ -31,8 +31,8 @@ namespace RiseOn.Consent.Editor {
             var plistPath = Path.Combine(buildPath, "Info.plist");
             var plist     = new PlistDocument();
             plist.ReadFromFile(plistPath);
-            Claim(AppIdKey, settings.AdMobAppIdIOS, written.appId);
-            Claim(TrackingKey, tracking, written.tracking);
+            Claim(plist, conflicts, AppIdKey, settings.AdMobAppIdIOS, written.appId);
+            Claim(plist, conflicts, TrackingKey, tracking, written.tracking);
 
             if (conflicts.Count > 0) {
                 throw new BuildFailedException($"{nameof(ConsentIOSPostprocess)}: other build steps wrote values Consent owns; remove them there, Consent writes them itself:\n- " + string.Join("\n- ", conflicts));
@@ -47,7 +47,7 @@ namespace RiseOn.Consent.Editor {
             new Written { appId = settings.AdMobAppIdIOS, tracking = tracking }.Write(buildPath);
 
             // Info.plist: the value Consent keeps there, null for none.
-            void Claim(string key, string value, string previous) {
+            static void Claim(PlistDocument plist, List<string> conflicts, string key, string value, string previous) {
                 var existing = plist.root.values.TryGetValue(key, out var element) ? element : null;
                 if (existing != null && !(existing is PlistElementString text && (text.value == value || text.value == previous))) {
                     conflicts.Add($"Info.plist {key} is {Describe(existing)}, Consent's is {Quote(value)}");
@@ -58,12 +58,16 @@ namespace RiseOn.Consent.Editor {
                 } else {
                     plist.root.SetString(key, value);
                 }
+
+                static string Quote(string value) {
+                    return value != null ? $"\"{value}\"" : "none, the game is for children";
+                }
+
+                static string Describe(PlistElement element) {
+                    return element is PlistElementString text ? $"\"{text.value}\"" : $"a {element.GetType().Name}";
+                }
             }
-
-            string Quote(string value) => value != null ? $"\"{value}\"" : "none, the game is for children";
         }
-
-        private static string Describe(PlistElement element) => element is PlistElementString text ? $"\"{text.value}\"" : $"a {element.GetType().Name}";
 
         /// <summary>
         /// The values Consent wrote into this Xcode project the last time, kept beside it: a build that appends to the project finds them still there, and they are Consent's own, not another plugin's.

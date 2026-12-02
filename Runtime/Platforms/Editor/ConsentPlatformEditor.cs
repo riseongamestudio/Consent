@@ -68,6 +68,25 @@ namespace RiseOn.Consent.Platforms.Editor {
                     onClosed(null);
                     break;
             }
+
+            // Batch mode does not opt out.
+            static void AskOptOut(Action done) {
+                if (Application.isBatchMode) {
+                    OptOut(false);
+                    done();
+                    return;
+                }
+
+                ConsentEditorDialog.UsStates(PlayerPrefs.GetInt(OptOutKey) == 1, optOut => {
+                    OptOut(optOut);
+                    done();
+                });
+
+                static void OptOut(bool optOut) {
+                    PlayerPrefs.SetInt(OptOutKey, optOut ? 1 : 0);
+                    PlayerPrefs.Save();
+                }
+            }
         }
 
         public TrackingStatus TrackingStatus => ConsentPlatform.EditorAsIOS ? (TrackingStatus) PlayerPrefs.GetInt(TrackingKey) : TrackingStatus.Authorized;
@@ -88,6 +107,19 @@ namespace RiseOn.Consent.Platforms.Editor {
                 PlayerPrefs.Save();
                 onDone(status);
             }, yesFirst: false);
+
+            // A dialog of two buttons, true for the yes one; batch mode answers no. A device may show the no button first, as iOS's tracking prompt does.
+            static void Ask(DialogLook look, string title, string message, string yes, string no, Action<bool> answered, bool yesFirst = true) {
+                if (Application.isBatchMode) {
+                    answered(false);
+                    return;
+                }
+
+                var yesChoice = new DialogChoice(yes, () => answered(true));
+                var noChoice  = new DialogChoice(no, () => answered(false));
+                if (yesFirst) ConsentEditorDialog.Show(look, title, message, yesChoice, noChoice);
+                else ConsentEditorDialog.Show(look, title, message, noChoice, yesChoice);
+            }
         }
 
         public void ShowNotice(string title, string message, string policyButton, string continueButton, string url, Action onContinued) {
@@ -119,42 +151,10 @@ namespace RiseOn.Consent.Platforms.Editor {
             });
         }
 
-        // Batch mode does not opt out.
-        private static void AskOptOut(Action done) {
-            if (Application.isBatchMode) {
-                OptOut(false);
-                done();
-                return;
-            }
-
-            ConsentEditorDialog.UsStates(PlayerPrefs.GetInt(OptOutKey) == 1, optOut => {
-                OptOut(optOut);
-                done();
-            });
-        }
-
-        private static void OptOut(bool optOut) {
-            PlayerPrefs.SetInt(OptOutKey, optOut ? 1 : 0);
-            PlayerPrefs.Save();
-        }
-
         private static void Decide(bool consent) {
             PlayerPrefs.SetInt(ConsentKey, consent ? 1 : 0);
             PlayerPrefs.SetInt(DecidedKey, 2);
             PlayerPrefs.Save();
-        }
-
-        // A dialog of two buttons, true for the yes one; batch mode answers no. A device may show the no button first, as iOS's tracking prompt does.
-        private static void Ask(DialogLook look, string title, string message, string yes, string no, Action<bool> answered, bool yesFirst = true) {
-            if (Application.isBatchMode) {
-                answered(false);
-                return;
-            }
-
-            var yesChoice = new DialogChoice(yes, () => answered(true));
-            var noChoice  = new DialogChoice(no, () => answered(false));
-            if (yesFirst) ConsentEditorDialog.Show(look, title, message, yesChoice, noChoice);
-            else ConsentEditorDialog.Show(look, title, message, noChoice, yesChoice);
         }
     }
 }

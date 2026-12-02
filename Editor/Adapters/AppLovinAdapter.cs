@@ -22,25 +22,25 @@ namespace RiseOn.Consent.Editor.Adapters {
             if (ConsentFlowEnabled()) {
                 yield return new SettingsIssue(BuildTarget.NoTarget, true, $"{Name} runs its own consent flow, so players would get two ({Where}).", "Turn it off", DisableConsentFlow);
             }
+
+            static bool ConsentFlowEnabled() {
+                if (!File.Exists(InternalSettingsPath)) return false;
+
+                var settings = JsonUtility.FromJson<InternalSettings>(File.ReadAllText(InternalSettingsPath));
+                return settings != null && settings.consentFlowEnabled;
+            }
+
+            // Through AppLovin's own setter, so the copy it holds in memory does not write the flag back.
+            static void DisableConsentFlow() {
+                var type     = Type.GetType(InternalSettingsType, true);
+                var instance = type.GetProperty("Instance")!.GetValue(null);
+                type.GetProperty("ConsentFlowEnabled")!.SetValue(instance, false);
+                type.GetMethod("Save")!.Invoke(instance, null);
+            }
         }
 
         public override void Sync(ConsentSettings settings, bool emptyOnly = false) {
             SyncAppIds(Find("AppLovinSettings"), "adMobAndroidAppId", "adMobIosAppId", settings, emptyOnly);
-        }
-
-        private static bool ConsentFlowEnabled() {
-            if (!File.Exists(InternalSettingsPath)) return false;
-
-            var settings = JsonUtility.FromJson<InternalSettings>(File.ReadAllText(InternalSettingsPath));
-            return settings != null && settings.consentFlowEnabled;
-        }
-
-        // Through AppLovin's own setter, so the copy it holds in memory does not write the flag back.
-        private static void DisableConsentFlow() {
-            var type     = Type.GetType(InternalSettingsType, true);
-            var instance = type.GetProperty("Instance")!.GetValue(null);
-            type.GetProperty("ConsentFlowEnabled")!.SetValue(instance, false);
-            type.GetMethod("Save")!.Invoke(instance, null);
         }
 
         [Serializable]

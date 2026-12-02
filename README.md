@@ -6,8 +6,7 @@ GDPR hoặc luật bang Mỹ của Google UMP, hộp thoại thông báo chính 
 mở game; bên nào cần chờ thì `await ConsentFlow.WaitUntilCompleteAsync()`.
 
 Package `com.riseon.consent`, namespace `RiseOn.Consent`. Chạy trên Android, iOS
-và trong Editor. Game vẫn build được cho nền tảng khác (WebGL, desktop), nhưng ở đó
-không hỏi ai, xem [Nền tảng khác](#nền-tảng-khác).
+và trong Editor. Dev chỉ build Android hoặc iOS; pack chặn các target khác trước khi build.
 
 ## Mục lục
 
@@ -19,8 +18,12 @@ không hỏi ai, xem [Nền tảng khác](#nền-tảng-khác).
 - [Nền tảng khác](#nền-tảng-khác)
 - [Cài đặt của project](#cài-đặt-của-project)
 - [Khi build](#khi-build)
+- [Điều kiện trước khi gọi UMP](#điều-kiện-trước-khi-gọi-ump)
 - [`ConsentState`](#consentstate)
 - [Thử form](#thử-form)
+- [Tổng quan](#tổng-quan)
+- [Hướng dẫn nhanh](#hướng-dẫn-nhanh)
+- [Thành phần](#thành-phần)
 - [Lịch sử thay đổi](#lịch-sử-thay-đổi)
 - [Giấy phép](#giấy-phép)
 
@@ -30,7 +33,7 @@ không hỏi ai, xem [Nền tảng khác](#nền-tảng-khác).
 |---|---|---|
 | Unity 6000.3 | | Bản đang dùng để phát triển |
 | [Odin Inspector](https://odininspector.com) | Cài tay từ Asset Store | Các mục của trang cài đặt |
-| `com.riseon.utils` 2.0.0 | Tự cài theo `package.json` | Các mục của trang cài đặt, dừng game dưới popup ATT trong Editor |
+| `com.riseon.utils` 3.0.0 | Tự cài theo `package.json` | Các mục của trang cài đặt, dừng game dưới popup ATT trong Editor |
 | `com.cysharp.unitask` 2.5.11 | Tự cài theo `package.json`, từ OpenUPM | Các hàm `async` |
 | `com.google.external-dependency-manager` 1.2.189 | Tự cài theo `package.json`, từ OpenUPM | Đưa SDK UMP native vào build |
 | `com.unity.modules.androidjni` 1.0.0 | Tự cài theo `package.json`, có sẵn trong Unity | Gọi UMP trên Android |
@@ -48,6 +51,7 @@ OpenUPM với scope `com.cysharp`, `com.google`, vào `Packages/manifest.json`, 
 package. Scope nào project đã có thì bỏ qua; registry nào khai scope cụ thể hơn (ví
 dụ `com.google.firebase`) vẫn được ưu tiên cho các gói đó.
 
+<!-- riseon:self-install -->
 ```json
 {
   "scopedRegistries": [
@@ -63,10 +67,11 @@ dụ `com.google.firebase`) vẫn được ưu tiên cho các gói đó.
     }
   ],
   "dependencies": {
-    "com.riseon.consent": "2.0.0"
+    "com.riseon.consent": "2.1.0"
   }
 }
 ```
+<!-- /riseon:self-install -->
 
 **Git URL**: phụ thuộc vẫn lấy theo version từ registry, nên manifest cần OpenUPM như ví
 dụ trên; `com.riseon.utils` lấy từ registry RiseOn, hoặc cài bằng git URL trước. Rồi
@@ -77,6 +82,10 @@ https://github.com/riseongamestudio/Consent.git
 ```
 
 **Thư mục local**: `"com.riseon.consent": "file:D:/path/to/Consent"`.
+
+## Tổng quan
+
+Dev cấu hình AdMob app ID và chính sách tại trang RiseOn > Consent. Luồng UMP, thông báo chính sách và ATT tự chạy; SDK của game chờ `ConsentFlow.WaitUntilCompleteAsync()` trước khi khởi động.
 
 ## Luồng
 
@@ -104,7 +113,9 @@ thì hai luồng chạy chồng lên nhau.
 UMP chạy qua cầu native riêng của pack (Java, Objective-C), không qua plugin
 Google Mobile Ads, nên project chỉ dùng MAX hoặc LevelPlay vẫn có form.
 
-## Dùng trong game
+## Hướng dẫn nhanh
+
+<a id="dùng-trong-game"></a>
 
 ```csharp
 using RiseOn.Consent;
@@ -180,19 +191,11 @@ ra thì luồng chờ mãi; lỗi chỉ hiện trong log.
 
 ## Nền tảng khác
 
-Trên WebGL và bản build desktop không có Google UMP, không hỏi được ai. Game không
-phải gỡ pack để build cho các nền tảng này:
+Pack dừng build WebGL và desktop bằng `BuildFailedException`. Dev chọn Android hoặc
+iOS trong Build Profiles; Editor vẫn dùng hộp thoại giả để thử luồng.
+Nếu bootstrap của nền tảng hỗ trợ không được cài, hai task kết quả báo lỗi thay vì
+trả một trạng thái đồng ý giả.
 
-- Lúc build, pack ghi một cảnh báo trong Console, build vẫn ra. Các kiểm tra ở mục
-  [Khi build](#khi-build) chỉ chạy khi build Android và iOS.
-- Lúc chạy, luồng ghi một lỗi vào log rồi hoàn thành ngay, không cho phép gì.
-  `ConsentState` mà `WaitUntilCompleteAsync()` và `State` trả có `GdprApplies`,
-  `CanRequestAds`, `HasUserConsent` là `false`, `TrackingStatus` là `Denied`,
-  `DoNotSell` là `true`, `ChildDirected` theo trang settings, và
-  `PrivacyOptionsRequired` là `false`, nên nút privacy viết như mẫu ở
-  [Dùng trong game](#dùng-trong-game) sẽ ẩn. `PopResultAsync()` trả
-  `ConsentUnsupported`, có `State` là trạng thái đó.
-- `ShowPrivacyOptionsAsync()` ném `PlatformNotSupportedException`.
 
 ## Cài đặt của project
 
@@ -264,7 +267,22 @@ Build iOS kiểu Append giữ lại project Xcode cũ. Pack ghi các giá trị 
 build trước vào `RiseOnConsent.json` cạnh project, để không nhầm giá trị của chính
 mình là của plugin khác.
 
+## Điều kiện trước khi gọi UMP
+
+Dev viết adapter SDK đăng ký `ConsentFlow.RegisterPreRequestGate(Func<UniTask>)`
+trong bootstrap `BeforeSceneLoad`, sau reset `SubsystemRegistration` của Consent.
+Mỗi lần gọi UMP, kể cả retry, luồng chờ mọi gate hoàn tất rồi trở về thread Unity.
+Project không cài adapter thì không có gate phải chờ. Gate lỗi sẽ báo nguyên exception
+qua `PopResultAsync()` và `WaitUntilCompleteAsync()`, đồng thời ghi lỗi vào Console;
+UMP không được gọi. Dev sửa lỗi khởi tạo SDK trước khi chạy lại.
+
+Adapter tích hợp Firebase dùng gate này để đợi Firebase khởi tạo trước UMP.
+Consent không phụ thuộc Firebase. Đăng ký lại mỗi Play session; đăng ký sau khi
+luồng đã bắt đầu hoặc truyền `null` sẽ ném exception ngay.
+
 ## `ConsentState`
+
+Game đọc trạng thái do `ConsentFlow` trả về; constructor của `ConsentState` là internal.
 
 | Trường | Lấy từ |
 |---|---|
@@ -333,6 +351,14 @@ Lựa chọn được giữ qua các lần Play, như máy thật giữ. Hai dò
   project.
 - **Editor choices > Reset**: quên mọi lựa chọn và cờ của hộp thoại thông báo, để
   Play lại như lần mở đầu tiên.
+
+## Thành phần
+
+| Thành phần | Dành cho |
+|---|---|
+| [ConsentFlow](Runtime/ConsentFlow.cs) | SDK chờ luồng consent và game mở privacy options |
+| [ConsentState](Runtime/ConsentState.cs) | Dev đọc lựa chọn hiện hành |
+| [Nền tảng](Runtime/Platforms) | Pack thực thi UMP, ATT và Editor preview |
 
 ## Lịch sử thay đổi
 

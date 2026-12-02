@@ -8,7 +8,7 @@ using UnityEngine.UI;
 namespace RiseOn.Consent.Platforms.Editor {
     /// <summary>The look of the dialog a device shows in the stand-in's place.</summary>
     internal enum DialogLook {
-        /// <summary>An iOS alert: a narrow card in the middle, its title and text centred, its buttons under thin lines, side by side when they fit.</summary>
+        /// <summary>An iOS alert: a narrow card in the middle, its title and text centered, its buttons under thin lines, side by side when they fit.</summary>
         IOSAlert
       , /// <summary>An Android alert: a card in the middle, its title and text to the left, its first button at the left as the neutral one, the others at the right.</summary>
         AndroidAlert
@@ -66,11 +66,63 @@ namespace RiseOn.Consent.Platforms.Editor {
             var root = Root();
             if (look is DialogLook.IOSAlert) IOSAlert(root, title, message, choices);
             else AndroidAlert(root, title, message, choices);
+
+            static void IOSAlert(GameObject root, string title, string message, DialogChoice[] choices) {
+                var card = Card(root.transform, colors.IOSCard, 270, 0, 14, 0, 0, 0);
+                var head = Group<VerticalLayoutGroup>(card, 16, 20, 4);
+                Label(head, title, 17, colors.IOSInk, FontStyle.Bold, TextAnchor.UpperCenter);
+                Label(head, message, 13, colors.IOSInk, FontStyle.Normal, TextAnchor.UpperCenter);
+
+                // iOS sets two buttons side by side unless one of them would not fit in its half.
+                var sideBySide = choices.Length == 2;
+                foreach (var choice in choices) sideBySide &= Measure(choice.Text, 17, FontStyle.Bold) <= (135 - 16) * Points();
+
+                Line(card, 1, 0, colors.IOSLine);
+                var row = sideBySide ? Group<HorizontalLayoutGroup>(card, 0, 0, 0) : card;
+                for (var i = 0; i < choices.Length; i++) {
+                    if (i > 0) {
+                        if (sideBySide) Line(row, 0, 1, colors.IOSLine);
+                        else Line(row, 1, 0, colors.IOSLine);
+                    }
+
+                    var button = ButtonBox(row, clear, 44, 0, root, choices[i]);
+                    if (sideBySide) button.gameObject.GetComponent<LayoutElement>().flexibleWidth = 1;
+                    Label(button.transform, choices[i].Text, 17, colors.IOSBlue, choices[i].Preferred ? FontStyle.Bold : FontStyle.Normal, TextAnchor.MiddleCenter, true);
+                }
+            }
+
+            static void AndroidAlert(GameObject root, string title, string message, DialogChoice[] choices) {
+                var card = Card(root.transform, colors.AndroidCard, 312, 0, 8, 24, 24, 16);
+                Label(card, title, 20, colors.Ink, FontStyle.Normal, TextAnchor.UpperLeft);
+                Label(card, message, 16, colors.Grey, FontStyle.Normal, TextAnchor.UpperLeft);
+                var row = Group<HorizontalLayoutGroup>(card, 0, 0, 8);
+                for (var i = 0; i < choices.Length; i++) {
+                    // Between the neutral button and the others, the space that pushes them to the right.
+                    if (i == 1) {
+                        var space = new GameObject("Space", typeof(RectTransform), typeof(LayoutElement));
+                        space.transform.SetParent(row, false);
+                        space.GetComponent<LayoutElement>().flexibleWidth = 1;
+                    }
+
+                    var button = ButtonBox(row, clear, 40, 0, root, choices[i]);
+                    button.gameObject.GetComponent<LayoutElement>().preferredWidth = Measure(choices[i].Text, 14, FontStyle.Bold) + 24 * Points();
+                    Label(button.transform, choices[i].Text, 14, colors.Blue, FontStyle.Bold, TextAnchor.MiddleCenter, true);
+                }
+            }
+
+            // The width the text takes on one line, in pixels.
+            static float Measure(string text, float points, FontStyle style) {
+                var settings = new TextGenerationSettings {
+                    font = Font, fontSize = Mathf.RoundToInt(points * Points()), fontStyle = style, scaleFactor = 1
+                  , horizontalOverflow = HorizontalWrapMode.Overflow, verticalOverflow = VerticalWrapMode.Overflow, richText = false
+                  , generationExtents = Vector2.zero, pivot = Vector2.zero, textAnchor = TextAnchor.UpperLeft, color = Color.white
+                };
+                return new TextGenerator().GetPreferredWidth(text, settings);
+            }
         }
 
         /// <summary>
-        /// UMP's GDPR form as Google draws it: the welcome and the question, the two purposes with their icons and the Learn more line,
-        /// the paragraph on vendors under a line, then the round filled buttons.
+        /// UMP's GDPR form as Google draws it: the welcome and the question, the two purposes with their icons and the Learn more line, the paragraph on vendors under a line, then the round filled buttons.
         /// </summary>
         public static void Gdpr(Action consent, Action doNotConsent) {
             var root = Root();
@@ -84,11 +136,32 @@ namespace RiseOn.Consent.Platforms.Editor {
             Line(card, 1, 0, colors.Line);
             Pill(card, root, new DialogChoice("Consent", consent));
             Pill(card, root, new DialogChoice("Do not consent", doNotConsent));
+
+            // A purpose's line: its icon on a disc at the left, its text beside it.
+            static void Purpose(Transform card, Glyph glyph, string text) {
+                var row = Group<HorizontalLayoutGroup>(card, 0, 0, 16);
+                var layout = row.GetComponent<HorizontalLayoutGroup>();
+                layout.childAlignment         = TextAnchor.MiddleLeft;
+                layout.childForceExpandHeight = false;
+
+                var icon = new GameObject("Icon", typeof(RectTransform), typeof(CanvasRenderer), typeof(ConsentGlyph), typeof(LayoutElement));
+                icon.transform.SetParent(row, false);
+                var graphic = icon.GetComponent<ConsentGlyph>();
+                graphic.Kind          = glyph;
+                graphic.Disc          = glyph is Glyph.More ? colors.Card : colors.Tint;
+                graphic.Rim           = glyph is Glyph.More ? colors.Line : colors.Tint;
+                graphic.color         = glyph is Glyph.More ? colors.Grey : colors.Form;
+                graphic.raycastTarget = false;
+                var size = icon.GetComponent<LayoutElement>();
+                size.minWidth = size.preferredWidth = size.minHeight = size.preferredHeight = 36 * Points();
+
+                var label = Label(row, text, 14, colors.Ink, FontStyle.Normal, TextAnchor.MiddleLeft);
+                label.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+            }
         }
 
         /// <summary>
-        /// UMP's US states form as Google draws it: the choices' title and what they are about, the switch to opt out of the sale and
-        /// sharing of the player's data, set as last chosen, and the Confirm button, which answers whether the switch is on.
+        /// UMP's US states form as Google draws it: the choices' title and what they are about, the switch to opt out of the sale and sharing of the player's data, set as last chosen, and the Confirm button, which answers whether the switch is on.
         /// </summary>
         public static void UsStates(bool optedOut, Action<bool> confirmed) {
             var root = Root();
@@ -98,6 +171,42 @@ namespace RiseOn.Consent.Platforms.Editor {
             var on = Switch(card, "Do not sell or share my personal information", optedOut);
             Line(card, 1, 0, colors.Line);
             Pill(card, root, new DialogChoice("Confirm", () => confirmed(on())));
+
+            // A line of text with a switch at its right, the whole line toggling it; returns what the switch is set to.
+            static Func<bool> Switch(Transform card, string text, bool on) {
+                var row = Group<HorizontalLayoutGroup>(card, 0, 4, 12);
+                var layout = row.GetComponent<HorizontalLayoutGroup>();
+                layout.childAlignment         = TextAnchor.MiddleLeft;
+                layout.childForceExpandHeight = false;
+                var hit = row.gameObject.AddComponent<Image>();
+                hit.color = clear;
+
+                var label = Label(row, text, 15, colors.Ink, FontStyle.Normal, TextAnchor.MiddleLeft);
+                label.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+
+                var track = Box(row, colors.Track);
+                Round(track, 16);
+                var size = track.gameObject.AddComponent<LayoutElement>();
+                size.minWidth = size.preferredWidth = 52 * Points();
+                size.minHeight = size.preferredHeight = 32 * Points();
+                var knob = Box(track.transform, Color.white);
+                Round(knob, 12);
+                var rect = knob.rectTransform;
+                rect.sizeDelta = Vector2.one * 24 * Points();
+
+                row.gameObject.AddComponent<Button>().onClick.AddListener(() => {
+                    on = !on;
+                    Draw(track, rect, on);
+                });
+                Draw(track, rect, on);
+                return () => on;
+
+                static void Draw(Image track, RectTransform rect, bool on) {
+                    track.color    = on ? colors.Form : colors.Track;
+                    rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(on ? 1 : 0, .5f);
+                    rect.anchoredPosition = new Vector2(on ? -4 : 4, 0) * Points();
+                }
+            }
         }
 
         // A dialog's canvas over everything, its shade taking every touch, in the Editor's theme.
@@ -114,6 +223,21 @@ namespace RiseOn.Consent.Platforms.Editor {
             Stretch(shade.rectTransform);
             shade.raycastTarget = true;
             return root;
+
+            // Without an event system nothing hears the buttons, and the game may not have made one yet.
+            static void EnsureEventSystem() {
+                if (UnityEngine.Object.FindAnyObjectByType<EventSystem>() != null) return;
+
+                var system = new GameObject(nameof(EventSystem), typeof(EventSystem));
+                UnityEngine.Object.DontDestroyOnLoad(system);
+#if ENABLE_INPUT_SYSTEM && CONSENT_SUPPORT_INPUTSYSTEM
+                system.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
+                return;
+#endif
+#pragma warning disable CS0162
+                system.AddComponent<StandaloneInputModule>();
+#pragma warning restore CS0162
+            }
         }
 
         // A form's card, as wide as the screen less its margins, the welcome to the app at its top.
@@ -123,111 +247,10 @@ namespace RiseOn.Consent.Platforms.Editor {
             return card;
         }
 
-        // A purpose's line: its icon on a disc at the left, its text beside it.
-        private static void Purpose(Transform card, Glyph glyph, string text) {
-            var row = Group<HorizontalLayoutGroup>(card, 0, 0, 16);
-            var layout = row.GetComponent<HorizontalLayoutGroup>();
-            layout.childAlignment         = TextAnchor.MiddleLeft;
-            layout.childForceExpandHeight = false;
-
-            var icon = new GameObject("Icon", typeof(RectTransform), typeof(CanvasRenderer), typeof(ConsentGlyph), typeof(LayoutElement));
-            icon.transform.SetParent(row, false);
-            var graphic = icon.GetComponent<ConsentGlyph>();
-            graphic.Kind          = glyph;
-            graphic.Disc          = glyph is Glyph.More ? colors.Card : colors.Tint;
-            graphic.Rim           = glyph is Glyph.More ? colors.Line : colors.Tint;
-            graphic.color         = glyph is Glyph.More ? colors.Grey : colors.Form;
-            graphic.raycastTarget = false;
-            var size = icon.GetComponent<LayoutElement>();
-            size.minWidth = size.preferredWidth = size.minHeight = size.preferredHeight = 36 * Points();
-
-            var label = Label(row, text, 14, colors.Ink, FontStyle.Normal, TextAnchor.MiddleLeft);
-            label.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
-        }
-
         // A round filled button across the card.
         private static void Pill(Transform card, GameObject root, DialogChoice choice) {
             var button = ButtonBox(card, colors.Form, 44, 22, root, choice);
             Label(button.transform, choice.Text, 15, colors.OnForm, FontStyle.Bold, TextAnchor.MiddleCenter, true);
-        }
-
-        // A line of text with a switch at its right, the whole line toggling it; returns what the switch is set to.
-        private static Func<bool> Switch(Transform card, string text, bool on) {
-            var row = Group<HorizontalLayoutGroup>(card, 0, 4, 12);
-            var layout = row.GetComponent<HorizontalLayoutGroup>();
-            layout.childAlignment         = TextAnchor.MiddleLeft;
-            layout.childForceExpandHeight = false;
-            var hit = row.gameObject.AddComponent<Image>();
-            hit.color = clear;
-
-            var label = Label(row, text, 15, colors.Ink, FontStyle.Normal, TextAnchor.MiddleLeft);
-            label.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
-
-            var track = Box(row, colors.Track);
-            Round(track, 16);
-            var size = track.gameObject.AddComponent<LayoutElement>();
-            size.minWidth = size.preferredWidth = 52 * Points();
-            size.minHeight = size.preferredHeight = 32 * Points();
-            var knob = Box(track.transform, Color.white);
-            Round(knob, 12);
-            var rect = knob.rectTransform;
-            rect.sizeDelta = Vector2.one * 24 * Points();
-
-            void Draw() {
-                track.color    = on ? colors.Form : colors.Track;
-                rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(on ? 1 : 0, .5f);
-                rect.anchoredPosition = new Vector2(on ? -4 : 4, 0) * Points();
-            }
-
-            row.gameObject.AddComponent<Button>().onClick.AddListener(() => {
-                on = !on;
-                Draw();
-            });
-            Draw();
-            return () => on;
-        }
-
-        private static void IOSAlert(GameObject root, string title, string message, DialogChoice[] choices) {
-            var card = Card(root.transform, colors.IOSCard, 270, 0, 14, 0, 0, 0);
-            var head = Group<VerticalLayoutGroup>(card, 16, 20, 4);
-            Label(head, title, 17, colors.IOSInk, FontStyle.Bold, TextAnchor.UpperCenter);
-            Label(head, message, 13, colors.IOSInk, FontStyle.Normal, TextAnchor.UpperCenter);
-
-            // iOS sets two buttons side by side unless one of them would not fit in its half.
-            var sideBySide = choices.Length == 2;
-            foreach (var choice in choices) sideBySide &= Measure(choice.Text, 17, FontStyle.Bold) <= (135 - 16) * Points();
-
-            Line(card, 1, 0, colors.IOSLine);
-            var row = sideBySide ? Group<HorizontalLayoutGroup>(card, 0, 0, 0) : card;
-            for (var i = 0; i < choices.Length; i++) {
-                if (i > 0) {
-                    if (sideBySide) Line(row, 0, 1, colors.IOSLine);
-                    else Line(row, 1, 0, colors.IOSLine);
-                }
-
-                var button = ButtonBox(row, clear, 44, 0, root, choices[i]);
-                if (sideBySide) button.gameObject.GetComponent<LayoutElement>().flexibleWidth = 1;
-                Label(button.transform, choices[i].Text, 17, colors.IOSBlue, choices[i].Preferred ? FontStyle.Bold : FontStyle.Normal, TextAnchor.MiddleCenter, true);
-            }
-        }
-
-        private static void AndroidAlert(GameObject root, string title, string message, DialogChoice[] choices) {
-            var card = Card(root.transform, colors.AndroidCard, 312, 0, 8, 24, 24, 16);
-            Label(card, title, 20, colors.Ink, FontStyle.Normal, TextAnchor.UpperLeft);
-            Label(card, message, 16, colors.Grey, FontStyle.Normal, TextAnchor.UpperLeft);
-            var row = Group<HorizontalLayoutGroup>(card, 0, 0, 8);
-            for (var i = 0; i < choices.Length; i++) {
-                // Between the neutral button and the others, the space that pushes them to the right.
-                if (i == 1) {
-                    var space = new GameObject("Space", typeof(RectTransform), typeof(LayoutElement));
-                    space.transform.SetParent(row, false);
-                    space.GetComponent<LayoutElement>().flexibleWidth = 1;
-                }
-
-                var button = ButtonBox(row, clear, 40, 0, root, choices[i]);
-                button.gameObject.GetComponent<LayoutElement>().preferredWidth = Measure(choices[i].Text, 14, FontStyle.Bold) + 24 * Points();
-                Label(button.transform, choices[i].Text, 14, colors.Blue, FontStyle.Bold, TextAnchor.MiddleCenter, true);
-            }
         }
 
         // A card in the middle: as wide as the points given, or the screen less the margins; as tall as its stacked children.
@@ -256,13 +279,16 @@ namespace RiseOn.Consent.Platforms.Editor {
 
         private static void Layout(HorizontalOrVerticalLayoutGroup layout, float sides, float ends, float spacing) {
             var scale = Points();
-            int Scaled(float points) => Mathf.RoundToInt(points * scale);
-            layout.padding                = new RectOffset(Scaled(sides), Scaled(sides), Scaled(ends), Scaled(ends));
+            layout.padding                = new RectOffset(Scaled(sides, scale), Scaled(sides, scale), Scaled(ends, scale), Scaled(ends, scale));
             layout.spacing                = spacing * scale;
             layout.childControlWidth      = layout.childControlHeight = true;
             // A stack's children take its width, a row's its height, so a row's hairlines run from top to bottom.
             layout.childForceExpandWidth  = layout is VerticalLayoutGroup;
             layout.childForceExpandHeight = layout is HorizontalLayoutGroup;
+
+            static int Scaled(float points, float scale) {
+                return Mathf.RoundToInt(points * scale);
+            }
         }
 
         // A hairline: one pixel high in a stack, one pixel wide in a row.
@@ -288,31 +314,31 @@ namespace RiseOn.Consent.Platforms.Editor {
         private static void Round(Image image, float corner) {
             image.sprite = Rounded(Mathf.Max(1, Mathf.RoundToInt(corner * Points())));
             image.type   = Image.Type.Sliced;
-        }
 
-        // A white box with corners of the radius, nine-sliced at it, its edge smoothed over one pixel.
-        private static Sprite Rounded(int radius) {
-            if (rounded.TryGetValue(radius, out var sprite) && sprite != null) return sprite;
+            // A white box with corners of the radius, nine-sliced at it, its edge smoothed over one pixel.
+            static Sprite Rounded(int radius) {
+                if (rounded.TryGetValue(radius, out var sprite) && sprite != null) return sprite;
 
-            var size   = radius * 2 + 2;
-            var half   = size / 2f;
-            var pixels = new Color32[size * size];
-            for (var y = 0; y < size; y++) {
-                for (var x = 0; x < size; x++) {
-                    var dx    = Mathf.Max(Mathf.Abs(x + .5f - half) - (half - radius), 0);
-                    var dy    = Mathf.Max(Mathf.Abs(y + .5f - half) - (half - radius), 0);
-                    var alpha = Mathf.Clamp01(radius + .5f - Mathf.Sqrt(dx * dx + dy * dy));
-                    pixels[y * size + x] = new Color32(255, 255, 255, (byte) Mathf.RoundToInt(alpha * 255));
+                var size   = radius * 2 + 2;
+                var half   = size / 2f;
+                var pixels = new Color32[size * size];
+                for (var y = 0; y < size; y++) {
+                    for (var x = 0; x < size; x++) {
+                        var dx    = Mathf.Max(Mathf.Abs(x + .5f - half) - (half - radius), 0);
+                        var dy    = Mathf.Max(Mathf.Abs(y + .5f - half) - (half - radius), 0);
+                        var alpha = Mathf.Clamp01(radius + .5f - Mathf.Sqrt(dx * dx + dy * dy));
+                        pixels[y * size + x] = new Color32(255, 255, 255, (byte) Mathf.RoundToInt(alpha * 255));
+                    }
                 }
-            }
 
-            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp };
-            texture.SetPixels32(pixels);
-            texture.Apply();
-            sprite           = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect, Vector4.one * radius);
-            sprite.hideFlags = HideFlags.HideAndDontSave;
-            rounded[radius]  = sprite;
-            return sprite;
+                var texture = new Texture2D(size, size, TextureFormat.RGBA32, false) { hideFlags = HideFlags.HideAndDontSave, wrapMode = TextureWrapMode.Clamp };
+                texture.SetPixels32(pixels);
+                texture.Apply();
+                sprite           = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(.5f, .5f), 100, 0, SpriteMeshType.FullRect, Vector4.one * radius);
+                sprite.hideFlags = HideFlags.HideAndDontSave;
+                rounded[radius]  = sprite;
+                return sprite;
+            }
         }
 
         private static Image Box(Transform parent, Color color) {
@@ -338,16 +364,6 @@ namespace RiseOn.Consent.Platforms.Editor {
             return label;
         }
 
-        // The width the text takes on one line, in pixels.
-        private static float Measure(string text, float points, FontStyle style) {
-            var settings = new TextGenerationSettings {
-                font = Font, fontSize = Mathf.RoundToInt(points * Points()), fontStyle = style, scaleFactor = 1
-              , horizontalOverflow = HorizontalWrapMode.Overflow, verticalOverflow = VerticalWrapMode.Overflow, richText = false
-              , generationExtents = Vector2.zero, pivot = Vector2.zero, textAnchor = TextAnchor.UpperLeft, color = Color.white
-            };
-            return new TextGenerator().GetPreferredWidth(text, settings);
-        }
-
         private static Font Font => Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
 
         private static void Stretch(RectTransform rect) {
@@ -359,19 +375,6 @@ namespace RiseOn.Consent.Platforms.Editor {
         // Pixels per device point, as on a phone 360 points across, as the ads pack's placeholders are sized.
         private static float Points() {
             return Mathf.Min(Screen.width, Screen.height) / 360f;
-        }
-
-        // Without an event system nothing hears the buttons, and the game may not have made one yet.
-        private static void EnsureEventSystem() {
-            if (UnityEngine.Object.FindAnyObjectByType<EventSystem>() != null) return;
-
-            var system = new GameObject(nameof(EventSystem), typeof(EventSystem));
-            UnityEngine.Object.DontDestroyOnLoad(system);
-#if ENABLE_INPUT_SYSTEM && CONSENT_SUPPORT_INPUTSYSTEM
-            system.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
-#else
-            system.AddComponent<StandaloneInputModule>();
-#endif
         }
 
         private sealed class Palette {
@@ -397,82 +400,85 @@ namespace RiseOn.Consent.Platforms.Editor {
             var rect   = GetPixelAdjustedRect();
             var radius = Mathf.Min(rect.width, rect.height) / 2;
             var center = rect.center;
-            Vector2 At(float x, float y) => center + new Vector2(x, y) * radius;
             var stroke = radius * .07f;
 
             Circle(mesh, center, radius, Rim);
             Circle(mesh, center, radius - Mathf.Max(1, radius * .04f), Disc);
             switch (Kind) {
                 case Glyph.Person:
-                    Ring(mesh, At(0, .2f), radius * .2f, stroke, color);
+                    Ring(mesh, At(center, radius, 0, .2f), radius * .2f, stroke, color);
                     for (var i = 0; i < 12; i++) {
                         var from = Mathf.PI * i / 12;
                         var to   = Mathf.PI * (i + 1) / 12;
-                        Bar(mesh, At(Mathf.Cos(from) * .38f, -.42f + Mathf.Sin(from) * .3f), At(Mathf.Cos(to) * .38f, -.42f + Mathf.Sin(to) * .3f), stroke, color);
+                        Bar(mesh, At(center, radius, Mathf.Cos(from) * .38f, -.42f + Mathf.Sin(from) * .3f), At(center, radius, Mathf.Cos(to) * .38f, -.42f + Mathf.Sin(to) * .3f), stroke, color);
                     }
 
-                    Bar(mesh, At(-.38f, -.42f), At(.38f, -.42f), stroke, color);
+                    Bar(mesh, At(center, radius, -.38f, -.42f), At(center, radius, .38f, -.42f), stroke, color);
                     break;
                 case Glyph.Devices:
-                    Box(mesh, At(-.46f, -.18f), At(.14f, .3f), stroke, color);
-                    Bar(mesh, At(-.56f, -.28f), At(.2f, -.28f), stroke, color);
-                    Box(mesh, At(.24f, -.3f), At(.5f, .14f), stroke, color);
+                    Box(mesh, At(center, radius, -.46f, -.18f), At(center, radius, .14f, .3f), stroke, color);
+                    Bar(mesh, At(center, radius, -.56f, -.28f), At(center, radius, .2f, -.28f), stroke, color);
+                    Box(mesh, At(center, radius, .24f, -.3f), At(center, radius, .5f, .14f), stroke, color);
                     break;
                 default:
-                    Bar(mesh, At(-.22f, .08f), At(0, -.14f), stroke, color);
-                    Bar(mesh, At(0, -.14f), At(.22f, .08f), stroke, color);
+                    Bar(mesh, At(center, radius, -.22f, .08f), At(center, radius, 0, -.14f), stroke, color);
+                    Bar(mesh, At(center, radius, 0, -.14f), At(center, radius, .22f, .08f), stroke, color);
                     break;
             }
-        }
 
-        private static void Box(VertexHelper mesh, Vector2 min, Vector2 max, float stroke, Color color) {
-            Bar(mesh, new Vector2(min.x, min.y), new Vector2(max.x, min.y), stroke, color);
-            Bar(mesh, new Vector2(max.x, min.y), new Vector2(max.x, max.y), stroke, color);
-            Bar(mesh, new Vector2(max.x, max.y), new Vector2(min.x, max.y), stroke, color);
-            Bar(mesh, new Vector2(min.x, max.y), new Vector2(min.x, min.y), stroke, color);
-        }
-
-        private static void Ring(VertexHelper mesh, Vector2 center, float radius, float stroke, Color color) {
-            const int segments = 24;
-            for (var i = 0; i < segments; i++) {
-                var from = Mathf.PI * 2 * i / segments;
-                var to   = Mathf.PI * 2 * (i + 1) / segments;
-                Bar(mesh, center + new Vector2(Mathf.Cos(from), Mathf.Sin(from)) * radius, center + new Vector2(Mathf.Cos(to), Mathf.Sin(to)) * radius, stroke, color);
-            }
-        }
-
-        // A stroke from one point to another, its ends squared off past the points so joined strokes meet.
-        private static void Bar(VertexHelper mesh, Vector2 from, Vector2 to, float stroke, Color color) {
-            var along = (to - from).normalized * stroke;
-            var side  = Vector2.Perpendicular(along);
-            from -= along;
-            to   += along;
-            var start = mesh.currentVertCount;
-            Vertex(mesh, from - side, color);
-            Vertex(mesh, from + side, color);
-            Vertex(mesh, to + side, color);
-            Vertex(mesh, to - side, color);
-            mesh.AddTriangle(start, start + 1, start + 2);
-            mesh.AddTriangle(start + 2, start + 3, start);
-        }
-
-        private static void Circle(VertexHelper mesh, Vector2 center, float radius, Color color) {
-            const int segments = 40;
-            var start = mesh.currentVertCount;
-            Vertex(mesh, center, color);
-            for (var i = 0; i < segments; i++) {
-                var angle = Mathf.PI * 2 * i / segments;
-                Vertex(mesh, center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius, color);
+            static Vector2 At(Vector2 center, float radius, float x, float y) {
+                return center + new Vector2(x, y) * radius;
             }
 
-            for (var i = 0; i < segments; i++) mesh.AddTriangle(start, start + 1 + i, start + 1 + (i + 1) % segments);
-        }
+            static void Box(VertexHelper mesh, Vector2 min, Vector2 max, float stroke, Color color) {
+                Bar(mesh, new Vector2(min.x, min.y), new Vector2(max.x, min.y), stroke, color);
+                Bar(mesh, new Vector2(max.x, min.y), new Vector2(max.x, max.y), stroke, color);
+                Bar(mesh, new Vector2(max.x, max.y), new Vector2(min.x, max.y), stroke, color);
+                Bar(mesh, new Vector2(min.x, max.y), new Vector2(min.x, min.y), stroke, color);
+            }
 
-        private static void Vertex(VertexHelper mesh, Vector2 position, Color color) {
-            var vertex = UIVertex.simpleVert;
-            vertex.position = position;
-            vertex.color    = color;
-            mesh.AddVert(vertex);
+            static void Ring(VertexHelper mesh, Vector2 center, float radius, float stroke, Color color) {
+                const int segments = 24;
+                for (var i = 0; i < segments; i++) {
+                    var from = Mathf.PI * 2 * i / segments;
+                    var to   = Mathf.PI * 2 * (i + 1) / segments;
+                    Bar(mesh, center + new Vector2(Mathf.Cos(from), Mathf.Sin(from)) * radius, center + new Vector2(Mathf.Cos(to), Mathf.Sin(to)) * radius, stroke, color);
+                }
+            }
+
+            // A stroke from one point to another, its ends squared off past the points so joined strokes meet.
+            static void Bar(VertexHelper mesh, Vector2 from, Vector2 to, float stroke, Color color) {
+                var along = (to - from).normalized * stroke;
+                var side  = Vector2.Perpendicular(along);
+                from -= along;
+                to   += along;
+                var start = mesh.currentVertCount;
+                Vertex(mesh, from - side, color);
+                Vertex(mesh, from + side, color);
+                Vertex(mesh, to + side, color);
+                Vertex(mesh, to - side, color);
+                mesh.AddTriangle(start, start + 1, start + 2);
+                mesh.AddTriangle(start + 2, start + 3, start);
+            }
+
+            static void Circle(VertexHelper mesh, Vector2 center, float radius, Color color) {
+                const int segments = 40;
+                var start = mesh.currentVertCount;
+                Vertex(mesh, center, color);
+                for (var i = 0; i < segments; i++) {
+                    var angle = Mathf.PI * 2 * i / segments;
+                    Vertex(mesh, center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius, color);
+                }
+
+                for (var i = 0; i < segments; i++) mesh.AddTriangle(start, start + 1 + i, start + 1 + (i + 1) % segments);
+            }
+
+            static void Vertex(VertexHelper mesh, Vector2 position, Color color) {
+                var vertex = UIVertex.simpleVert;
+                vertex.position = position;
+                vertex.color    = color;
+                mesh.AddVert(vertex);
+            }
         }
     }
 }

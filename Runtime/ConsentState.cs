@@ -28,7 +28,7 @@ namespace RiseOn.Consent {
 
         public bool TrackingAuthorized => TrackingStatus is TrackingStatus.Authorized;
 
-        public ConsentState(bool gdprApplies, bool canRequestAds, bool hasUserConsent, TrackingStatus trackingStatus, bool doNotSell, bool childDirected, bool privacyOptionsRequired) {
+        internal ConsentState(bool gdprApplies, bool canRequestAds, bool hasUserConsent, TrackingStatus trackingStatus, bool doNotSell, bool childDirected, bool privacyOptionsRequired) {
             GdprApplies            = gdprApplies;
             CanRequestAds          = canRequestAds;
             HasUserConsent         = hasUserConsent;

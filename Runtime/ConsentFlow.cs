@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Collections.Generic;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 
@@ -16,6 +17,20 @@ namespace RiseOn.Consent {
         private static UniTaskCompletionSource<ConsentState> completion = new();
         private static Attempt                               current    = new();
         private static ConsentSettings                       settings;
+
+        private static readonly List<Func<UniTask>> preRequestGates = new();
+        private static bool started;
+
+        /// <summary>
+        /// Registers an SDK prerequisite during BeforeSceneLoad, after this flow resets and before it starts.<br/>
+        /// Each request, including a retry, awaits every gate; a failed gate faults both result tasks and prevents UMP from running.<br/>
+        /// Register again each Play session; with no registered gates the flow proceeds immediately.
+        /// </summary>
+        public static void RegisterPreRequestGate(Func<UniTask> gate) {
+            if (gate == null) throw new ArgumentNullException(nameof(gate));
+            if (started) throw new InvalidOperationException($"{nameof(ConsentFlow)}: register prerequisites before the flow starts");
+            preRequestGates.Add(gate);
+        }
 
         private static ConsentSettings Settings => settings ? settings : settings = ConsentSettings.Load();
 
@@ -75,6 +90,8 @@ namespace RiseOn.Consent {
         // Static state outlives a play session when the Editor skips the domain reload.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatics() {
+            preRequestGates.Clear();
+            started = false;
             completion   = new UniTaskCompletionSource<ConsentState>();
             current      = new Attempt();
             settings     = null;
@@ -86,7 +103,16 @@ namespace RiseOn.Consent {
         // which the ATT prompt needs.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Run() {
+            started = true;
             var platform = ConsentPlatform.Installed;
+            if (platform == null && (Application.isEditor || Application.platform is RuntimePlatform.Android or RuntimePlatform.IPhonePlayer)) {
+                var error = new InvalidOperationException($"{nameof(ConsentFlow)}: no platform bootstrap installed for {Application.platform}");
+                completion.TrySetException(error);
+                current.Result.TrySetException(error);
+                Debug.LogException(error);
+                return;
+            }
+
             if (platform == null) {
                 // Nobody can be asked, so nothing is allowed; the privacy button stays hidden, as there is no form behind it.
                 Debug.LogError($"{nameof(ConsentFlow)}: the consent flow does not run on {Application.platform}, only on Android and iOS; it completes with nothing allowed");
@@ -102,81 +128,93 @@ namespace RiseOn.Consent {
         }
 
         private static async UniTaskVoid RunAsync(IConsentPlatform platform, Attempt attempt) {
-            // The player can leave the game before the first scene is up; the prompts wait for them to come back.
-            if (!Application.isEditor) await UniTask.WaitUntil(() => Application.isFocused);
-
-            attempt.Result.TrySetResult(await AttemptAsync(platform));
-        }
-
-        private static async UniTask<ConsentResult> AttemptAsync(IConsentPlatform platform) {
-            var error = await RequestAsync(platform);
-            if (error == null) return new ConsentSucceeded(await CompleteAsync(platform));
-
-            // UMP keeps the last launch's status: with a decision there, Google says to go on and request ads.
-            if (platform.CanRequestAds) {
-                Debug.LogError($"{nameof(ConsentFlow)}: UMP failed ({error.Kind}: {error.Message}); going on with the decision stored by an earlier launch");
-                return new ConsentSucceeded(await CompleteAsync(platform));
+            var launch = completion;
+            try {
+                // The prompts wait for the player to return to the app.
+                if (!Application.isEditor) await UniTask.WaitUntil(() => Application.isFocused);
+                if (!ReferenceEquals(launch, completion)) throw new OperationCanceledException("ConsentFlow: the launch was reset");
+                attempt.Result.TrySetResult(await AttemptAsync(platform));
+            } catch (Exception error) {
+                launch.TrySetException(error);
+                attempt.Result.TrySetException(error);
+                Debug.LogException(error);
             }
 
-            Debug.LogError($"{nameof(ConsentFlow)}: UMP failed ({error.Kind}: {error.Message}) and no decision is stored; waiting for a retry or continue");
-            return new ConsentFailed(error, () => RetryAsync(platform), () => CompleteAsync(platform).AsUniTask());
-        }
+            static async UniTask<ConsentResult> AttemptAsync(IConsentPlatform platform) {
+                var error = await RequestAsync(platform);
+                if (error == null) return new ConsentSucceeded(await CompleteAsync(platform));
 
-        // The retrying caller owns the new run, so nobody can pop it.
-        private static UniTask<ConsentResult> RetryAsync(IConsentPlatform platform) {
-            current = new Attempt { Popped = true };
-            RunAsync(platform, current).Forget();
-            return current.Result.Task;
-        }
+                // UMP keeps the last launch's status: with a decision there, Google says to go on and request ads.
+                if (platform.CanRequestAds) {
+                    Debug.LogError($"{nameof(ConsentFlow)}: UMP failed ({error.Kind}: {error.Message}); going on with the decision stored by an earlier launch");
+                    return new ConsentSucceeded(await CompleteAsync(platform));
+                }
 
-        private static async UniTask<ConsentException> RequestAsync(IConsentPlatform platform) {
-            var debugGeography = Debug.isDebugBuild ? Settings.DebugGeography : ConsentDebugGeography.Disabled;
-            var requested      = new UniTaskCompletionSource<ConsentException>();
-            platform.Request(
-                tagForUnderAgeOfConsent: Settings.ChildDirected
-              , debugGeography: debugGeography
-              , testDeviceHashedIds: Settings.TestDeviceHashedIds ?? Array.Empty<string>()
-              , onDone: error => requested.TrySetResult(error));
+                Debug.LogError($"{nameof(ConsentFlow)}: UMP failed ({error.Kind}: {error.Message}) and no decision is stored; waiting for a retry or continue");
+                return new ConsentFailed(error, () => RetryAsync(platform), () => CompleteAsync(platform).AsUniTask());
 
-            var error = await requested.Task;
-            await UniTask.SwitchToMainThread();
-            return error;
-        }
+                // The retrying caller owns the new run, so nobody can pop it.
+                static UniTask<ConsentResult> RetryAsync(IConsentPlatform platform) {
+                    current = new Attempt { Popped = true };
+                    RunAsync(platform, current).Forget();
+                    return current.Result.Task;
+                }
 
-        private static async UniTask<ConsentState> CompleteAsync(IConsentPlatform platform) {
-            // In the GDPR regions UMP's form is the notice; elsewhere UMP shows none at launch.
-            if (!platform.GdprApplies && PlayerPrefs.GetInt(NoticeShownKey) == 0) {
-                await ShowNoticeAsync(platform);
-                PlayerPrefs.SetInt(NoticeShownKey, 1);
-                PlayerPrefs.Save();
+                static async UniTask<ConsentException> RequestAsync(IConsentPlatform platform) {
+                    var launch = completion;
+                    foreach (var gate in preRequestGates.ToArray()) await gate();
+                    await UniTask.SwitchToMainThread();
+                    if (!ReferenceEquals(launch, completion)) throw new OperationCanceledException("ConsentFlow: the request belongs to a previous launch");
+
+                    var debugGeography = Debug.isDebugBuild ? Settings.DebugGeography : ConsentDebugGeography.Disabled;
+                    var requested      = new UniTaskCompletionSource<ConsentException>();
+                    platform.Request(
+                        tagForUnderAgeOfConsent: Settings.ChildDirected
+                      , debugGeography: debugGeography
+                      , testDeviceHashedIds: Settings.TestDeviceHashedIds ?? Array.Empty<string>()
+                      , onDone: error => requested.TrySetResult(error));
+
+                    var error = await requested.Task;
+                    await UniTask.SwitchToMainThread();
+                    return error;
+                }
+
+                static async UniTask<ConsentState> CompleteAsync(IConsentPlatform platform) {
+                    // In the GDPR regions UMP's form is the notice; elsewhere UMP shows none at launch.
+                    if (!platform.GdprApplies && PlayerPrefs.GetInt(NoticeShownKey) == 0) {
+                        await ShowNoticeAsync(platform);
+                        PlayerPrefs.SetInt(NoticeShownKey, 1);
+                        PlayerPrefs.Save();
+                    }
+
+                    if (platform.TrackingStatus is TrackingStatus.NotDetermined && !Settings.ChildDirected) {
+                        var tracked = new UniTaskCompletionSource<TrackingStatus>();
+                        platform.RequestTracking(status => tracked.TrySetResult(status));
+                        await tracked.Task;
+                        await UniTask.SwitchToMainThread();
+                    }
+
+                    var state = Read(platform);
+                    State = state;
+                    Debug.Log($"{nameof(ConsentFlow)}: {state}");
+                    completion.TrySetResult(state);
+                    return state;
+
+                    static async UniTask ShowNoticeAsync(IConsentPlatform platform) {
+                        var continued = new UniTaskCompletionSource();
+                        platform.ShowNotice(
+                            title: "Privacy Policy"
+                          , message: $"To play {Application.productName}, please confirm that you have read our Privacy Policy. It explains how the game and its ad partners collect and use your data."
+                          , policyButton: "Read Privacy Policy"
+                          , continueButton: "Continue"
+                          , url: PrivacyPolicyUrl
+                          , onContinued: () => continued.TrySetResult());
+
+                        await continued.Task;
+                        await UniTask.SwitchToMainThread();
+                    }
+                }
             }
-
-            if (platform.TrackingStatus is TrackingStatus.NotDetermined && !Settings.ChildDirected) {
-                var tracked = new UniTaskCompletionSource<TrackingStatus>();
-                platform.RequestTracking(status => tracked.TrySetResult(status));
-                await tracked.Task;
-                await UniTask.SwitchToMainThread();
-            }
-
-            var state = Read(platform);
-            State = state;
-            Debug.Log($"{nameof(ConsentFlow)}: {state}");
-            completion.TrySetResult(state);
-            return state;
-        }
-
-        private static async UniTask ShowNoticeAsync(IConsentPlatform platform) {
-            var continued = new UniTaskCompletionSource();
-            platform.ShowNotice(
-                title: "Privacy Policy"
-              , message: $"To play {Application.productName}, please confirm that you have read our Privacy Policy. It explains how the game and its ad partners collect and use your data."
-              , policyButton: "Read Privacy Policy"
-              , continueButton: "Continue"
-              , url: PrivacyPolicyUrl
-              , onContinued: () => continued.TrySetResult());
-
-            await continued.Task;
-            await UniTask.SwitchToMainThread();
         }
 
         private static ConsentState Read(IConsentPlatform platform) {
@@ -189,15 +227,15 @@ namespace RiseOn.Consent {
               , doNotSell: DoNotSell(platform)
               , childDirected: Settings.ChildDirected
               , privacyOptionsRequired: platform.PrivacyOptionsRequired);
-        }
 
-        private static bool DoNotSell(IConsentPlatform platform) {
-            try {
-                return GppUSOptOut.Read(platform.GppString, platform.GppSectionIds);
-            } catch (FormatException e) {
-                // An unreadable choice counts as an opt-out: wrongly honoring one only costs personalized ads.
-                Debug.LogException(e);
-                return true;
+            static bool DoNotSell(IConsentPlatform platform) {
+                try {
+                    return GppUSOptOut.Read(platform.GppString, platform.GppSectionIds);
+                } catch (FormatException e) {
+                    // An unreadable choice counts as an opt-out: wrongly honoring one only costs personalized ads.
+                    Debug.LogException(e);
+                    return true;
+                }
             }
         }
 
