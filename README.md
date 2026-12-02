@@ -67,7 +67,7 @@ dụ `com.google.firebase`) vẫn được ưu tiên cho các gói đó.
     }
   ],
   "dependencies": {
-    "com.riseon.consent": "2.1.0"
+    "com.riseon.consent": "3.0.0"
   }
 }
 ```
