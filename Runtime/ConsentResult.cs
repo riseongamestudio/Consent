@@ -67,7 +67,7 @@ namespace RiseOn.Consent {
     public enum ConsentErrorKind {
         /// <summary>No connection, or UMP's servers did not answer in time; trying again can help.</summary>
         Network
-      , /// <summary>The AdMob app id or the Privacy & messaging setup is wrong; only the developer can fix it.</summary>
+      , /// <summary>The AdMob app id or the Privacy &amp; messaging setup is wrong; only the developer can fix it.</summary>
         Misconfiguration
       , /// <summary>UMP failed on its own; trying again may help.</summary>
         Internal

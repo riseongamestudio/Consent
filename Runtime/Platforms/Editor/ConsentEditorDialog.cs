@@ -30,8 +30,7 @@ namespace RiseOn.Consent.Platforms.Editor {
     }
 
     /// <summary>
-    /// The stand-in's dialogs as Play mode draws them: over everything in the Game view and taking every touch, as the platform's own take
-    /// them on a device, sized in device points as on a phone 360 points across, in the look of the dialog they stand in for.
+    /// The stand-in's dialogs as Play mode draws them: over everything in the Game view and taking every touch, as the platform's own take them on a device, sized in device points as on a phone 360 points across, in the look of the dialog they stand in for.
     /// </summary>
     internal static class ConsentEditorDialog {
         // Over every canvas a game or the ads pack draws, as a platform's dialog is over the whole app.
@@ -42,14 +41,14 @@ namespace RiseOn.Consent.Platforms.Editor {
 
         // The platforms' light and dark appearance, as the devices draw these dialogs in each.
         private static readonly Palette light = new() {
-            Card    = Color.white, Ink = new(.13f, .13f, .13f), Grey = new(.37f, .39f, .41f), Line = new(.85f, .86f, .88f)
+            Card    = Color.white, Ink = new(.13f, .13f, .13f), Gray = new(.37f, .39f, .41f), Line = new(.85f, .86f, .88f)
           , Blue    = new(.1f, .45f, .91f), OnBlue = Color.white, AndroidCard = Color.white
           , Form    = new(.24f, .4f, .77f), OnForm = Color.white, Tint = new(.82f, .89f, .99f), Track = new(.74f, .76f, .78f)
           , IOSCard = new(.95f, .95f, .95f, .98f), IOSInk = Color.black, IOSLine = new(.24f, .24f, .26f, .29f), IOSBlue = new(0, .48f, 1)
         };
 
         private static readonly Palette dark = new() {
-            Card    = new(.13f, .13f, .14f), Ink = new(.91f, .92f, .93f), Grey = new(.74f, .76f, .78f), Line = new(.24f, .25f, .27f)
+            Card    = new(.13f, .13f, .14f), Ink = new(.91f, .92f, .93f), Gray = new(.74f, .76f, .78f), Line = new(.24f, .25f, .27f)
           , Blue    = new(.54f, .71f, .97f), OnBlue = new(.13f, .13f, .14f), AndroidCard = new(.19f, .19f, .2f)
           , Form    = new(.54f, .67f, .97f), OnForm = new(.13f, .13f, .14f), Tint = new(.14f, .25f, .4f), Track = new(.37f, .39f, .41f)
           , IOSCard = new(.17f, .17f, .18f, .98f), IOSInk = Color.white, IOSLine = new(.33f, .33f, .35f, .6f), IOSBlue = new(.04f, .52f, 1)
@@ -94,7 +93,7 @@ namespace RiseOn.Consent.Platforms.Editor {
             static void AndroidAlert(GameObject root, string title, string message, DialogChoice[] choices) {
                 var card = Card(root.transform, colors.AndroidCard, 312, 0, 8, 24, 24, 16);
                 Label(card, title, 20, colors.Ink, FontStyle.Normal, TextAnchor.UpperLeft);
-                Label(card, message, 16, colors.Grey, FontStyle.Normal, TextAnchor.UpperLeft);
+                Label(card, message, 16, colors.Gray, FontStyle.Normal, TextAnchor.UpperLeft);
                 var row = Group<HorizontalLayoutGroup>(card, 0, 0, 8);
                 for (var i = 0; i < choices.Length; i++) {
                     // Between the neutral button and the others, the space that pushes them to the right.
@@ -132,7 +131,7 @@ namespace RiseOn.Consent.Platforms.Editor {
             Purpose(card, Glyph.Person, "Personalised advertising and content, advertising and content measurement, audience research and services development");
             Purpose(card, Glyph.Devices, "Store and/or access information on a device");
             Purpose(card, Glyph.More, "Learn more");
-            Label(card, "Your personal data will be processed, and information from your device (cookies, unique identifiers and other device data) may be stored, accessed and shared with third-party vendors, or used by this app alone.", 13, colors.Grey, FontStyle.Normal, TextAnchor.UpperLeft);
+            Label(card, "Your personal data will be processed, and information from your device (cookies, unique identifiers and other device data) may be stored, accessed and shared with third-party vendors, or used by this app alone.", 13, colors.Gray, FontStyle.Normal, TextAnchor.UpperLeft);
             Line(card, 1, 0, colors.Line);
             Pill(card, root, new DialogChoice("Consent", consent));
             Pill(card, root, new DialogChoice("Do not consent", doNotConsent));
@@ -150,7 +149,7 @@ namespace RiseOn.Consent.Platforms.Editor {
                 graphic.Kind          = glyph;
                 graphic.Disc          = glyph is Glyph.More ? colors.Card : colors.Tint;
                 graphic.Rim           = glyph is Glyph.More ? colors.Line : colors.Tint;
-                graphic.color         = glyph is Glyph.More ? colors.Grey : colors.Form;
+                graphic.color         = glyph is Glyph.More ? colors.Gray : colors.Form;
                 graphic.raycastTarget = false;
                 var size = icon.GetComponent<LayoutElement>();
                 size.minWidth = size.preferredWidth = size.minHeight = size.preferredHeight = 36 * Points();
@@ -167,7 +166,7 @@ namespace RiseOn.Consent.Platforms.Editor {
             var root = Root();
             var card = FormCard(root);
             Label(card, "Your privacy choices", 20, colors.Ink, FontStyle.Bold, TextAnchor.UpperCenter);
-            Label(card, "We and our partners may share your personal information to show you personalised ads. The privacy laws of some US states let you opt out of this sale or sharing.", 14, colors.Grey, FontStyle.Normal, TextAnchor.UpperLeft);
+            Label(card, "We and our partners may share your personal information to show you personalised ads. The privacy laws of some US states let you opt out of this sale or sharing.", 14, colors.Gray, FontStyle.Normal, TextAnchor.UpperLeft);
             var on = Switch(card, "Do not sell or share my personal information", optedOut);
             Line(card, 1, 0, colors.Line);
             Pill(card, root, new DialogChoice("Confirm", () => confirmed(on())));
@@ -243,7 +242,7 @@ namespace RiseOn.Consent.Platforms.Editor {
         // A form's card, as wide as the screen less its margins, the welcome to the app at its top.
         private static Transform FormCard(GameObject root) {
             var card = Card(root.transform, colors.Card, 0, 16, 12, 24, 24, 16);
-            Label(card, $"Welcome to {Application.productName}", 15, colors.Grey, FontStyle.Bold, TextAnchor.UpperCenter);
+            Label(card, $"Welcome to {Application.productName}", 15, colors.Gray, FontStyle.Bold, TextAnchor.UpperCenter);
             return card;
         }
 
@@ -378,7 +377,7 @@ namespace RiseOn.Consent.Platforms.Editor {
         }
 
         private sealed class Palette {
-            public Color Card, Ink, Grey, Line, Blue, OnBlue, AndroidCard, Form, OnForm, Tint, Track, IOSCard, IOSInk, IOSLine, IOSBlue;
+            public Color Card, Ink, Gray, Line, Blue, OnBlue, AndroidCard, Form, OnForm, Tint, Track, IOSCard, IOSInk, IOSLine, IOSBlue;
         }
     }
 

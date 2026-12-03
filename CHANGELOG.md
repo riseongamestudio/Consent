@@ -6,6 +6,16 @@ Mọi thay đổi đáng kể của `com.riseon.consent` được ghi ở đây.
 
 ## [Unreleased]
 
+### Sửa
+
+- Người bảo trì đọc summary của `ConsentEditorDialog` theo một câu trọn vẹn, mô tả dialog trong Play mode.
+- Người bảo trì dùng `Palette.Gray` và các tham chiếu cùng tên theo chính tả Mỹ trong dialog Editor.
+- Dev đọc summary `ConsentErrorKind.Misconfiguration` với tên mục `Privacy & messaging` hiển thị đúng nhờ escape XML hợp lệ.
+
+### Thêm
+
+- Dev viết kiểm cấu hình Editor/build cho pack khác đọc `ConsentBuildSettings.ChildDirected` mà không khởi động consent flow hoặc sửa asset. Khi chưa có asset, API trả mặc định ChildDirected tắt; kiểm Consent hiện có vẫn chặn build thiếu settings.
+
 ## [3.0.0] - 2026-12-03
 
 ### Sửa

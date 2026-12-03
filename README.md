@@ -239,6 +239,11 @@ Google Mobile Ads:
 
 ## Khi build
 
+Dev viết kiểm cấu hình Editor hoặc prebuild cho pack khác đọc
+`RiseOn.Consent.Editor.ConsentBuildSettings.ChildDirected`. API chỉ đọc cấu hình,
+không khởi động consent flow hoặc tạo asset. Khi chưa có asset, API trả `false`;
+bước kiểm build của Consent vẫn yêu cầu tạo settings.
+
 Pack này là nơi duy nhất quyết định app id AdMob và câu xin tracking. Bước build
 của pack chạy sau mọi plugin khác mà nó có thể chạy sau, rồi ghi các giá trị đó:
 
