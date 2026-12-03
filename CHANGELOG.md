@@ -6,6 +6,10 @@ Mọi thay đổi đáng kể của `com.riseon.consent` được ghi ở đây.
 
 ## [Unreleased]
 
+### Sửa
+
+- Dev mở Project Settings hẹp thấy nhãn `Tracking prompt (iOS)` thu bằng dấu ba chấm và đọc tên đầy đủ cùng hướng dẫn qua tooltip.
+
 ## [3.1.0] - 2026-12-03
 
 ### Sửa

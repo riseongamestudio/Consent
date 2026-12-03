@@ -63,7 +63,7 @@ namespace RiseOn.Consent.Editor {
             if (childDirected.ValueEntry.WeakSmartValue is false) {
                 using var indent = new EditorGUI.IndentLevelScope();
                 var (label, value) = Row();
-                GUI.Label(label, new GUIContent("Tracking prompt (iOS)", "Why the game asks to track, under the title of iOS's prompt; the build writes it into Info.plist."));
+                GUI.Label(label, new GUIContent("Tracking prompt (iOS)", "Tracking prompt (iOS): Why the game asks to track, under the title of iOS's prompt; the build writes it into Info.plist."), Section.CutLabel);
                 DrawText(value, root.Children[nameof(ConsentSettings.trackingPrompt)], ConsentSettings.DefaultTrackingPrompt, "Back to Consent's text");
             }
 
