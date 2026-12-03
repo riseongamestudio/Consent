@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.consent` được ghi ở đây.
 
 ## [Unreleased]
 
+## [3.1.0] - 2026-12-03
+
 ### Sửa
 
 - Người bảo trì đọc summary của `ConsentEditorDialog` theo một câu trọn vẹn, mô tả dialog trong Play mode.
