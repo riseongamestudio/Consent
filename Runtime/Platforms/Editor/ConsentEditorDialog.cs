@@ -437,10 +437,10 @@ namespace RiseOn.Consent.Platforms.Editor {
             }
 
             static void Ring(VertexHelper mesh, Vector2 center, float radius, float stroke, Color color) {
-                const int segments = 24;
-                for (var i = 0; i < segments; i++) {
-                    var from = Mathf.PI * 2 * i / segments;
-                    var to   = Mathf.PI * 2 * (i + 1) / segments;
+                const int Segments = 24;
+                for (var i = 0; i < Segments; i++) {
+                    var from = Mathf.PI * 2 * i / Segments;
+                    var to   = Mathf.PI * 2 * (i + 1) / Segments;
                     Bar(mesh, center + new Vector2(Mathf.Cos(from), Mathf.Sin(from)) * radius, center + new Vector2(Mathf.Cos(to), Mathf.Sin(to)) * radius, stroke, color);
                 }
             }
@@ -461,15 +461,15 @@ namespace RiseOn.Consent.Platforms.Editor {
             }
 
             static void Circle(VertexHelper mesh, Vector2 center, float radius, Color color) {
-                const int segments = 40;
+                const int Segments = 40;
                 var start = mesh.currentVertCount;
                 Vertex(mesh, center, color);
-                for (var i = 0; i < segments; i++) {
-                    var angle = Mathf.PI * 2 * i / segments;
+                for (var i = 0; i < Segments; i++) {
+                    var angle = Mathf.PI * 2 * i / Segments;
                     Vertex(mesh, center + new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius, color);
                 }
 
-                for (var i = 0; i < segments; i++) mesh.AddTriangle(start, start + 1 + i, start + 1 + (i + 1) % segments);
+                for (var i = 0; i < Segments; i++) mesh.AddTriangle(start, start + 1 + i, start + 1 + (i + 1) % Segments);
             }
 
             static void Vertex(VertexHelper mesh, Vector2 position, Color color) {
