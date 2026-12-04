@@ -6,6 +6,12 @@ Mọi thay đổi đáng kể của `com.riseon.consent` được ghi ở đây.
 
 ## [Unreleased]
 
+## [4.0.0] - 2026-12-05
+
+### Phụ thuộc
+
+- Dev cài Utils Core 4.2.0 và Pause 1.0.0 từ registry RiseOn; Core dùng bản đã phát hành trong cùng đợt.
+
 ### Thay đổi
 
 - Dev thử popup ATT giả lập thấy gameplay và âm thanh cùng pause qua `IGameplayPauseHandler.EditorPause()` và `IAudioPauseHandler.EditorPause()` của `com.riseon.utils.pause` 1.0.0. Hai handle giữ tới khi popup bị hủy, gồm fade đóng; callback lỗi, popup bị hủy ngoài luồng hoặc tạo view thất bại đều giải phóng handle. Popup đóng không giải phóng yêu cầu pause khác của game.
