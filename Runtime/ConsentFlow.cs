@@ -201,13 +201,19 @@ namespace RiseOn.Consent {
                     return state;
 
                     static async UniTask ShowNoticeAsync(IConsentPlatform platform) {
+                        var notice = new ConsentNotice("Privacy Policy", $"To play {Application.productName}, please confirm that you have read our Privacy Policy. It explains how the game and its ad partners collect and use your data.", "Read Privacy Policy", "Continue", PrivacyPolicyUrl);
+                        if (Settings.noticeViewPrefab) {
+                            await ConsentNoticeHost.ShowAsync(Settings.noticeViewPrefab, notice, Settings.sortingOrder);
+                            return;
+                        }
+
                         var continued = new UniTaskCompletionSource();
                         platform.ShowNotice(
-                            title: "Privacy Policy"
-                          , message: $"To play {Application.productName}, please confirm that you have read our Privacy Policy. It explains how the game and its ad partners collect and use your data."
-                          , policyButton: "Read Privacy Policy"
-                          , continueButton: "Continue"
-                          , url: PrivacyPolicyUrl
+                            title: notice.Title
+                          , message: notice.Message
+                          , policyButton: notice.PolicyButton
+                          , continueButton: notice.ContinueButton
+                          , url: notice.PolicyUrl
                           , onContinued: () => continued.TrySetResult());
 
                         await continued.Task;

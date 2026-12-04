@@ -1,0 +1,21 @@
+{
+    "name": "RiseOn.Consent.Tests.PlayMode",
+    "references": [
+        "RiseOn.Consent",
+        "UniTask",
+        "UnityEngine.UI",
+        "RiseOn.Consent.Platforms.Editor",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "defineConstraints": [
+        "ODIN_INSPECTOR",
+        "UNITY_INCLUDE_TESTS",
+        "UNITY_EDITOR"
+    ],
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ],
+    "autoReferenced": false,
+    "rootNamespace": "RiseOn.Consent.Tests.PlayMode"
+}

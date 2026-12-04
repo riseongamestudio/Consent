@@ -3,9 +3,7 @@
     "rootNamespace": "RiseOn.Consent.Platforms.Editor",
     "references": [
         "RiseOn.Consent",
-        "RiseOn.Utils",
-        "UnityEngine.UI",
-        "Unity.InputSystem"
+        "RiseOn.Utils"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
@@ -17,12 +15,6 @@
         "UNITY_EDITOR",
         "ODIN_INSPECTOR"
     ],
-    "versionDefines": [
-        {
-            "name": "com.unity.inputsystem",
-            "expression": "1.0.0",
-            "define": "CONSENT_SUPPORT_INPUTSYSTEM"
-        }
-    ],
+    "versionDefines": [],
     "noEngineReferences": false
 }

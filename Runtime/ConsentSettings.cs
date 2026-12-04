@@ -51,6 +51,14 @@ namespace RiseOn.Consent {
         [SerializeField]
         internal string privacyPolicyUrlIOS;
 
+        [SerializeField, AssetsOnly, LabelText("View prefab")]
+        [Tooltip("Optional UI Toolkit notice shown in builds and the Editor. Empty uses the native device dialog. This never replaces UMP or ATT.")]
+        internal ConsentNoticeView noticeViewPrefab;
+
+        [SerializeField, LabelText("Sorting order")]
+        [Tooltip("The UI Toolkit panel order for the notice prefab and Editor simulation. Native dialogs use the platform's own window order.")]
+        internal int sortingOrder = 31000;
+
         [SerializeField, LabelText("Region")]
         internal ConsentDebugGeography debugGeography;
 

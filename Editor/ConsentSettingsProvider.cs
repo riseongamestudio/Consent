@@ -69,6 +69,13 @@ namespace RiseOn.Consent.Editor {
 
             DrawPrivacyPolicy(settings, root);
 
+            using (var section = Section.Foldout("RiseOn.Consent.Appearance", "Notice appearance", "Only the pack's privacy notice can be customized. UMP and ATT keep their platform UI.", open: false)) {
+                if (section.Open) {
+                    root.Children[nameof(ConsentSettings.noticeViewPrefab)].Draw();
+                    root.Children[nameof(ConsentSettings.sortingOrder)].Draw();
+                }
+            }
+
             // Seldom used, so folded until opened.
             using (var section = Section.Foldout("RiseOn.Consent.Testing", "Testing the form", "In Development Builds, on the test devices only, UMP acts as if they were in this region. In the Editor, Consent's stand-in dialogs act for it, Disabled being outside every regulated region.", open: false, onFold: (expanded, alt) => {
                 if (!alt) return;

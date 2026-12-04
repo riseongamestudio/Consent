@@ -3,7 +3,8 @@
     "rootNamespace": "RiseOn.Consent.Editor",
     "references": [
         "RiseOn.Consent",
-        "RiseOn.Utils.Editor"
+        "RiseOn.Utils.Editor",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [
         "Editor"

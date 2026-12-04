@@ -84,6 +84,10 @@ static void ROConsentPresentNotice(NSString *title, NSString *message, NSString 
 }
 
 extern "C" {
+    bool ROConsentIsDark(void) {
+        return UnityGetGLViewController().traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
+    }
+
     // testDeviceHashedIds: the ids joined by '\n', or empty.
     void ROConsentRequest(bool tagForUnderAgeOfConsent, int debugGeography, const char *testDeviceHashedIds, intptr_t context, ROConsentErrorCallback callback) {
         NSString *ids = [NSString stringWithUTF8String:testDeviceHashedIds ?: ""];

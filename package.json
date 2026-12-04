@@ -13,7 +13,8 @@
     "com.riseon.utils": "4.0.0",
     "com.google.external-dependency-manager": "1.2.189",
     "com.unity.modules.androidjni": "1.0.0",
-    "com.unity.ugui": "2.0.0"
+    "com.unity.ugui": "2.0.0",
+    "com.unity.modules.uielements": "1.0.0"
   },
   "repository": {
     "type": "git",

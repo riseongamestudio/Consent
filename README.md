@@ -20,6 +20,7 @@ và trong Editor. Dev chỉ build Android hoặc iOS; pack chặn các target kh
 - [Khi build](#khi-build)
 - [Điều kiện trước khi gọi UMP](#điều-kiện-trước-khi-gọi-ump)
 - [`ConsentState`](#consentstate)
+- [Tuỳ biến notice](#tuỳ-biến-notice)
 - [Thử form](#thử-form)
 - [Tổng quan](#tổng-quan)
 - [Hướng dẫn nhanh](#hướng-dẫn-nhanh)
@@ -37,7 +38,8 @@ và trong Editor. Dev chỉ build Android hoặc iOS; pack chặn các target kh
 | `com.cysharp.unitask` 2.5.11 | Tự cài theo `package.json`, từ OpenUPM | Các hàm `async` |
 | `com.google.external-dependency-manager` 1.2.189 | Tự cài theo `package.json`, từ OpenUPM | Đưa SDK UMP native vào build |
 | `com.unity.modules.androidjni` 1.0.0 | Tự cài theo `package.json`, có sẵn trong Unity | Gọi UMP trên Android |
-| `com.unity.ugui` 2.0.0 | Tự cài theo `package.json`, có sẵn trong Unity | Hộp thoại thay form trong Editor |
+| `com.unity.ugui` 2.0.0 | Tự cài theo `package.json`, có sẵn trong Unity | Dev kiểm prefab không chứa EventSystem |
+| `com.unity.modules.uielements` 1.0.0 | Tự cài theo `package.json`, có sẵn trong Unity | Giả lập Editor và prefab notice bằng UI Toolkit |
 | Một app trên AdMob | Tạo trên web AdMob | UMP tìm form của game theo app id, kể cả khi game không hiện quảng cáo AdMob |
 
 "Tự cài" là Package Manager tự lấy theo version từ Unity Registry và các registry khai
@@ -212,6 +214,7 @@ sửa nếu sửa được ngay.
 | Child Directed | Game cho trẻ em: UMP coi mọi người chơi là chưa đủ tuổi đồng ý, iOS không hỏi ATT, build không ghi câu xin tracking và trang ẩn mục Tracking prompt |
 | Privacy Policy URL | Trang chính sách mà nút trong game và hộp thoại thông báo mở, một trang cho cả hai nền tảng, điền sẵn trang của RiseOn. Nút cuối dòng tách thành hai ô Android và iOS, bắt đầu từ trang đang có; tách rồi thì nút đó nối lại, giữ trang của Android. Ô trống hoặc không phải địa chỉ web thì chặn build |
 | Tracking prompt (iOS) | Câu dưới tiêu đề popup ATT, tiếng Anh, ghi vào `Info.plist`. Để trống là câu của pack; nút mũi tên vòng trong đầu phải ô quay về câu đó |
+| Notice appearance | Dev chọn **View prefab** cho thông báo chính sách hoặc để trống để dùng native trên Android/iOS. **Sorting order** mặc định `31000`, áp dụng cho panel của prefab và mọi giả lập Editor; hộp thoại native dùng thứ tự cửa sổ của nền tảng |
 | Testing the form | Gập sẵn; trong có Region, hai dòng cho Editor, và danh sách Test devices ở cuối, gập được. Xem [Thử form](#thử-form) |
 
 ### App id AdMob
@@ -303,6 +306,33 @@ Các SDK tự đọc khóa IAB thì không cần trường nào ở đây. Pack 
 `DoNotSell` cho SDK nào yêu cầu truyền tay (AppLovin MAX `SetDoNotSell`,
 LevelPlay `SetCCPA`).
 
+## Tuỳ biến notice
+
+Dev làm giao diện thông báo chính sách chọn prefab tại **Project Settings > RiseOn >
+Consent > Notice appearance > View prefab**. Để trống dùng alert native Android/iOS
+theo sáng/tối hệ điều hành, kể cả khi theme đổi lúc đang mở. Giả lập mặc định theo
+skin Editor. UMP và ATT thật luôn do SDK/hệ điều hành vẽ; setting này chỉ thay notice
+của pack, cùng notice đó trong Editor.
+
+Dev tạo script kế thừa `ConsentNoticeView` và gắn cùng `UIDocument` trên root của
+prefab. Cả hai component phải enabled; UIDocument tham chiếu PanelSettings riêng
+của giao diện, UXML/USS do dev chọn. Prefab không chứa EventSystem. Pack tạo instance
+sống qua đổi scene, sao chép PanelSettings để gán Sorting order, rồi huỷ instance
+và panel tạm khi hoàn tất hoặc bị huỷ; asset panel gốc giữ cấu hình của dev.
+
+Dev triển khai `ShowAsync(ConsentNotice notice, CancellationToken cancellationToken)`:
+
+- View dùng `Title`, `Message`, `PolicyButton`, `ContinueButton`, `PolicyUrl` để vẽ.
+  Nút policy mở URL và giữ notice; task chỉ xong sau Continue và animation đóng.
+- View tôn trọng cancellation; huỷ/exception không được trả thành Continue thành công.
+  Nếu instance bị huỷ hoặc app thoát, pack huỷ tác vụ và không ghi cờ đã đọc notice.
+- View style root bằng `.riseon-light` và `.riseon-dark`. Pack gán lớp ngay khi mở
+  và cập nhật theo hệ điều hành/skin Editor. Dev giữ lời gọi base nếu override
+  `OnEnable` hoặc `Update` để duy trì cập nhật theme.
+
+Dev dùng custom notice trong batchmode phải chủ động hoàn tất hoặc huỷ view như
+khi test UI; lựa chọn tự động của giả lập mặc định không bấm hộ prefab tuỳ biến.
+
 ## Thử form
 
 Mục **Testing the form** chỉ có tác dụng trên bản Development Build, và chỉ trên
@@ -330,20 +360,21 @@ vùng có luật):
 Popup ATT chỉ hiện khi build target là iOS; target khác thì tracking luôn
 `Authorized`. Hộp thoại thông báo hiện theo đúng luật trên thiết bị.
 
-Hộp thoại giống bản thật trên máy:
+Dev thử hộp thoại trong Game view bằng UI Toolkit: form GDPR, privacy options Mỹ,
+ATT và notice giữ nội dung/lựa chọn của luồng giả lập. View theo skin Editor, có
+fade khi mở/đóng, hỗ trợ pointer và điều hướng focus giữa các nút/toggle. Đây là
+giả lập; dev kiểm giao diện UMP/ATT thật bằng SDK trên thiết bị hoặc simulator.
 
-- Form UMP là thẻ trắng giữa màn hình, nút đồng ý tô xanh ở trên. Popup ATT là alert
-  kiểu iOS. Hộp thoại thông báo là alert kiểu iOS khi build target là iOS, kiểu
-  Android với target khác; nút mở trang chính sách mở trang và để hộp thoại lại.
-- Dev bố trí UI trong Editor với hộp thoại Consent ở sorting order `31000`, thuộc
-  dải overlay hệ thống `30000–32767`; canvas game cần nằm dưới hộp thoại thì đặt
-  sorting order nhỏ hơn `31000`. Hộp thoại phủ mờ game và chặn chạm tới các canvas
-  phía dưới. Scene chưa có `EventSystem` thì pack tạo một cái, dùng Input System
-  khi project có.
-- Chỉ popup ATT dừng game, như iOS dừng Unity khi alert hệ thống hiện: pack gọi
-  `IEditorPauseHandler` của `com.riseon.utils`, game muốn dừng theo cách riêng thì
-  xem [EditorPauseHandler](https://github.com/riseongamestudio/Utils/blob/main/Core/Runtime/EditorPauseHandler/README.md).
-  Form UMP và hộp thoại thông báo không dừng game.
+- Dev đặt **Notice appearance > Sorting order** theo lớp UI của game. Mặc định
+  `31000` thuộc dải giả lập hệ thống `30000–32767`; panel game/Canvas phía dưới cần
+  order thấp hơn nếu muốn hộp thoại che chúng. Order Unity không đổi thứ tự cửa sổ native.
+- Dev dùng UI Toolkit riêng không cần thêm component `EventSystem`. Khi game có
+  uGUI và EventSystem, dev cấu hình module/actions cho backend input của project;
+  pack không tạo hoặc sửa EventSystem của game. Modal nhận pointer/navigation;
+  game tự gate raw gameplay input trong lúc đợi consent. Xem
+  [Unity runtime UI events](https://docs.unity.com/en-us/engine/6000.3/manual/uitoolkits/uielements/uie-support-for-runtime-ui/uie-render-runtime-ui/uie-runtime-event-system).
+- Chỉ popup ATT dừng game, qua `IEditorPauseHandler` của Utils. Game cần pause riêng
+  đọc [EditorPauseHandler](https://github.com/riseongamestudio/Utils/blob/main/Core/Runtime/EditorPauseHandler/README.md).
 
 Khi Unity chạy batchmode (test tự động, build bằng dòng lệnh) không ai bấm được: mọi
 hộp thoại nhận nút thứ hai (không đồng ý, `Denied`, giữ bán dữ liệu), riêng hộp thoại
@@ -366,6 +397,8 @@ Lựa chọn được giữ qua các lần Play, như máy thật giữ. Hai dò
 |---|---|
 | [ConsentFlow](Runtime/ConsentFlow.cs) | SDK chờ luồng consent và game mở privacy options |
 | [ConsentState](Runtime/ConsentState.cs) | Dev đọc lựa chọn hiện hành |
+| [ConsentNoticeView](Runtime/ConsentNoticeView.cs) | Dev triển khai prefab notice UI Toolkit |
+| [ConsentNotice](Runtime/ConsentNotice.cs) | Dev đọc nội dung notice được truyền vào view |
 | [Nền tảng](Runtime/Platforms) | Pack thực thi UMP, ATT và Editor preview |
 
 ## Lịch sử thay đổi

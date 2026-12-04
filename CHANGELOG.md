@@ -6,6 +6,22 @@ Mọi thay đổi đáng kể của `com.riseon.consent` được ghi ở đây.
 
 ## [Unreleased]
 
+### Thêm
+
+- Dev chọn prefab notice có `ConsentNoticeView` và `UIDocument` tại **Notice appearance > View prefab**; pack truyền `ConsentNotice` cùng cancellation, giữ view qua đổi scene và chỉ đánh dấu notice đã đọc sau Continue thành công.
+- Dev đổi **Sorting order** cho panel prefab và mọi giả lập Editor; mặc định `31000`. PanelSettings asset của dev giữ nguyên khi pack tạo panel tạm.
+
+### Sửa
+
+- Dev thử privacy options Mỹ ở viewport hẹp thấy đủ checkbox ở cả hai trạng thái; nhãn xuống dòng và giữ vùng bấm. Nội dung **Learn more** của GDPR mở/thu bằng fade và đổi chiều cao liên tục, kể cả khi bấm đảo chiều giữa animation.
+- Người chơi Android thấy notice theo sáng/tối hệ điều hành, cập nhật cả khi đang mở. Alert iOS giữ appearance native; prefab theo lớp theme runtime.
+- Dev thử GDPR, privacy options Mỹ, ATT và notice trong Editor bằng UI Toolkit theo skin Editor, có fade và điều hướng focus; pack không tạo EventSystem hoặc thay module/actions của game.
+
+### Nâng cấp
+
+- Dev cập nhật dependency để Package Manager cài `com.unity.modules.uielements` `1.0.0`. Game dùng riêng UI Toolkit không cần EventSystem cho giả lập; game trộn uGUI cấu hình input module/actions của chính game.
+- Dev tuỳ biến notice tạo prefab UI Toolkit theo `ConsentNoticeView`; để View prefab trống giữ notice native. Dữ liệu consent và API luồng giữ nguyên; không có migration dữ liệu hay API bắt buộc.
+
 ## [3.1.3] - 2026-12-04
 
 ### Sửa

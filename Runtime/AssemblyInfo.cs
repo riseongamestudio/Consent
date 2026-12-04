@@ -4,3 +4,5 @@
 [assembly: InternalsVisibleTo("RiseOn.Consent.Platforms.IOS")]
 [assembly: InternalsVisibleTo("RiseOn.Consent.Platforms.Editor")]
 [assembly: InternalsVisibleTo("RiseOn.Consent.Editor")]
+[assembly: InternalsVisibleTo("RiseOn.Consent.Tests.Editor")]
+[assembly: InternalsVisibleTo("RiseOn.Consent.Tests.PlayMode")]

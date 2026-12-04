@@ -54,6 +54,17 @@ namespace RiseOn.Consent.Editor {
             }
 
             var settings = ConsentSettingsProvider.Find();
+            if (settings.noticeViewPrefab) {
+                var prefab = settings.noticeViewPrefab;
+                var document = prefab.GetComponent<UnityEngine.UIElements.UIDocument>();
+                if (!PrefabUtility.IsPartOfPrefabAsset(prefab) || prefab.transform.parent != null || !document || !document.enabled || !document.panelSettings || !prefab.enabled) {
+                    yield return new SettingsIssue(BuildTarget.NoTarget, true, "Notice view must be a prefab root with enabled ConsentNoticeView and UIDocument components, and PanelSettings.", fieldAsset: settings, fieldPath: nameof(ConsentSettings.noticeViewPrefab));
+                }
+                if (prefab.GetComponentInChildren<UnityEngine.EventSystems.EventSystem>(true)) {
+                    yield return new SettingsIssue(BuildTarget.NoTarget, true, "Remove EventSystem from the notice prefab; UI Toolkit uses the scene's input setup.", fieldAsset: settings, fieldPath: nameof(ConsentSettings.noticeViewPrefab));
+                }
+            }
+
             foreach (var issue in AppId(settings, settings.AdMobAppIdAndroid, BuildTarget.Android, nameof(ConsentSettings.adMobAppIdAndroid))) yield return issue;
             foreach (var issue in AppId(settings, settings.AdMobAppIdIOS, BuildTarget.iOS, nameof(ConsentSettings.adMobAppIdIOS))) yield return issue;
 

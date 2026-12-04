@@ -1,0 +1,21 @@
+{
+    "name": "RiseOn.Consent.Tests.Editor",
+    "references": [
+        "RiseOn.Consent",
+        "UniTask",
+        "UnityEngine.UI",
+        "RiseOn.Consent.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "defineConstraints": [
+        "ODIN_INSPECTOR",
+        "UNITY_INCLUDE_TESTS"
+    ],
+    "optionalUnityReferences": [
+        "TestAssemblies"
+    ],
+    "autoReferenced": false,
+    "rootNamespace": "RiseOn.Consent.Tests.Editor"
+}
