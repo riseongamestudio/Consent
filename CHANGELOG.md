@@ -6,6 +6,17 @@ Mọi thay đổi đáng kể của `com.riseon.consent` được ghi ở đây.
 
 ## [Unreleased]
 
+## [3.1.3] - 2026-12-04
+
+### Sửa
+
+- Dev chạy Play mode thấy mọi hộp thoại Consent dùng sorting order `31000` trong dải overlay hệ thống `30000–32767`, thay cho `short.MaxValue`.
+
+### Nâng cấp
+
+- Dev nâng pack dùng `com.riseon.utils` từ `4.0.0`; project cài Utils riêng cần nâng dependency theo minimum này và xem hướng dẫn nâng major của Utils.
+- Dev đặt sorting order của canvas game nhỏ hơn `31000` nếu muốn hộp thoại Consent nằm phía trên trong Editor; dữ liệu consent và API giữ nguyên.
+
 ## [3.1.2] - 2026-12-04
 
 ### Sửa

@@ -33,7 +33,7 @@ và trong Editor. Dev chỉ build Android hoặc iOS; pack chặn các target kh
 |---|---|---|
 | Unity 6000.3 | | Bản đang dùng để phát triển |
 | [Odin Inspector](https://odininspector.com) | Cài tay từ Asset Store | Các mục của trang cài đặt |
-| `com.riseon.utils` 3.0.0 | Tự cài theo `package.json` | Các mục của trang cài đặt, dừng game dưới popup ATT trong Editor |
+| `com.riseon.utils` 4.0.0 | Tự cài theo `package.json` | Các mục của trang cài đặt, dừng game dưới popup ATT trong Editor |
 | `com.cysharp.unitask` 2.5.11 | Tự cài theo `package.json`, từ OpenUPM | Các hàm `async` |
 | `com.google.external-dependency-manager` 1.2.189 | Tự cài theo `package.json`, từ OpenUPM | Đưa SDK UMP native vào build |
 | `com.unity.modules.androidjni` 1.0.0 | Tự cài theo `package.json`, có sẵn trong Unity | Gọi UMP trên Android |
@@ -67,7 +67,7 @@ dụ `com.google.firebase`) vẫn được ưu tiên cho các gói đó.
     }
   ],
   "dependencies": {
-    "com.riseon.consent": "3.1.2"
+    "com.riseon.consent": "3.1.3"
   }
 }
 ```
@@ -335,8 +335,11 @@ Hộp thoại giống bản thật trên máy:
 - Form UMP là thẻ trắng giữa màn hình, nút đồng ý tô xanh ở trên. Popup ATT là alert
   kiểu iOS. Hộp thoại thông báo là alert kiểu iOS khi build target là iOS, kiểu
   Android với target khác; nút mở trang chính sách mở trang và để hộp thoại lại.
-- Hộp thoại phủ mờ cả game và nhận mọi lần chạm, trên mọi canvas của game. Scene chưa
-  có `EventSystem` thì pack tạo một cái, dùng Input System khi project có.
+- Dev bố trí UI trong Editor với hộp thoại Consent ở sorting order `31000`, thuộc
+  dải overlay hệ thống `30000–32767`; canvas game cần nằm dưới hộp thoại thì đặt
+  sorting order nhỏ hơn `31000`. Hộp thoại phủ mờ game và chặn chạm tới các canvas
+  phía dưới. Scene chưa có `EventSystem` thì pack tạo một cái, dùng Input System
+  khi project có.
 - Chỉ popup ATT dừng game, như iOS dừng Unity khi alert hệ thống hiện: pack gọi
   `IEditorPauseHandler` của `com.riseon.utils`, game muốn dừng theo cách riêng thì
   xem [EditorPauseHandler](https://github.com/riseongamestudio/Utils/blob/main/Core/Runtime/EditorPauseHandler/README.md).

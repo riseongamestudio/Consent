@@ -30,11 +30,11 @@ namespace RiseOn.Consent.Platforms.Editor {
     }
 
     /// <summary>
-    /// The stand-in's dialogs as Play mode draws them: over everything in the Game view and taking every touch, as the platform's own take them on a device, sized in device points as on a phone 360 points across, in the look of the dialog they stand in for.
+    /// The stand-in's dialogs in Play mode: at the consent overlay layer, taking touches and sized in device points as on a phone 360 points across, in the look of the platform's dialogs.
     /// </summary>
     internal static class ConsentEditorDialog {
-        // Over every canvas a game or the ads pack draws, as a platform's dialog is over the whole app.
-        private const int SortingOrder = short.MaxValue;
+        // The consent layer in the Editor's system overlay range.
+        private const int SortingOrder = 31000;
 
         private static readonly Color dim   = new(0, 0, 0, .4f);
         private static readonly Color clear = new(1, 1, 1, 0);
@@ -208,7 +208,7 @@ namespace RiseOn.Consent.Platforms.Editor {
             }
         }
 
-        // A dialog's canvas over everything, its shade taking every touch, in the Editor's theme.
+        // A dialog's overlay canvas and touch-blocking shade in the Editor's theme.
         private static GameObject Root() {
             colors = EditorGUIUtility.isProSkin ? dark : light;
             EnsureEventSystem();
