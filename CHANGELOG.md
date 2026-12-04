@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.consent` được ghi ở đây.
 
 ## [Unreleased]
 
+## [3.2.0] - 2026-12-04
+
 ### Thêm
 
 - Dev chọn prefab notice có `ConsentNoticeView` và `UIDocument` tại **Notice appearance > View prefab**; pack truyền `ConsentNotice` cùng cancellation, giữ view qua đổi scene và chỉ đánh dấu notice đã đọc sau Continue thành công.
@@ -19,6 +21,7 @@ Mọi thay đổi đáng kể của `com.riseon.consent` được ghi ở đây.
 
 ### Nâng cấp
 
+- Dev cài Utils 4.1.0 từ registry RiseOn theo dependency đã phát hành cùng đợt.
 - Dev cập nhật dependency để Package Manager cài `com.unity.modules.uielements` `1.0.0`. Game dùng riêng UI Toolkit không cần EventSystem cho giả lập; game trộn uGUI cấu hình input module/actions của chính game.
 - Dev tuỳ biến notice tạo prefab UI Toolkit theo `ConsentNoticeView`; để View prefab trống giữ notice native. Dữ liệu consent và API luồng giữ nguyên; không có migration dữ liệu hay API bắt buộc.
 
