@@ -6,6 +6,21 @@ Mọi thay đổi đáng kể của `com.riseon.consent` được ghi ở đây.
 
 ## [Unreleased]
 
+### Thay đổi
+
+- Dev thử popup ATT giả lập thấy gameplay và âm thanh cùng pause qua `IGameplayPauseHandler.EditorPause()` và `IAudioPauseHandler.EditorPause()` của `com.riseon.utils.pause` 1.0.0. Hai handle giữ tới khi popup bị hủy, gồm fade đóng; callback lỗi, popup bị hủy ngoài luồng hoặc tạo view thất bại đều giải phóng handle. Popup đóng không giải phóng yêu cầu pause khác của game.
+
+### Sửa
+
+- Dev build Android/iOS chỉ kiểm settings SDK; ô App ID SDK trống chặn build và có nút **Fill empty IDs** ở trang Consent. Nút giải thích việc chép vào các ô trống của SDK đó và hỗ trợ Undo. Hộp thông tin trên App ID nêu rõ việc sửa App ID hoặc Test ghi vào settings của các SDK đã cài.
+- Caller nhận `FormatException` khi dữ liệu GPP hỏng qua task launch hoặc privacy options; pack không tạo lựa chọn DoNotSell thay người chơi. Privacy options lỗi giữ State hợp lệ trước đó và không phát StateChanged.
+
+### Nâng cấp
+
+- **Breaking với game tùy biến pause Editor:** dev chuyển hiện thực pause cũ của Utils Core sang `IGameplayPauseHandler` cho gameplay và `IAudioPauseHandler` cho âm thanh (namespace `RiseOn.Utils.Pause`), hiện thực tường minh `OnPause()`/`OnResume()` cho từng seam. Nếu dùng RiseOn Audio, để Audio cung cấp hiện thực âm thanh, không đăng ký thêm hiện thực thứ hai.
+- Dev gọi pause trong code game dùng `Pause()` (mọi nền tảng) hoặc `EditorPause()` (chỉ có tác dụng trong Editor), giữ từng `IDisposable` bằng `using`/`Dispose` theo lifetime; menu pause cả gameplay và âm thanh cần hai handle. Pack gọi hai `EditorPause()` trực tiếp, không tự kiểm nền tảng.
+- Dev giữ scope registry RiseOn `com.riseon` để Package Manager tự cài dependency `com.riseon.utils.pause` 1.0.0. Game dùng pause mặc định không cần đổi code Consent hoặc dữ liệu consent; mặc định pause gameplay bằng `Time.timeScale`, âm thanh bằng `AudioListener.pause`.
+
 ## [3.2.0] - 2026-12-04
 
 ### Thêm
@@ -125,7 +140,7 @@ mới ở lần mở game đầu tiên, và danh sách câu xin tracking theo ng
   sách trong game.
 - Trong Editor, khi Play, hộp thoại vẽ trong Game view thay cho form UMP, popup ATT và
   hộp thoại thông báo, theo dáng của bản thật và theo Region của mục Testing; như trên
-  máy, chỉ popup ATT dừng game (`IEditorPauseHandler` của `com.riseon.utils`). Lựa
+  máy, chỉ popup ATT dừng game qua cơ chế pause Editor của Utils. Lựa
   chọn giữ qua các lần Play; **Editor failure** cho UMP giả lỗi, **Reset** quên các
   lựa chọn. Ở batchmode, hộp thoại thông báo coi như bấm tiếp tục, các hộp thoại khác
   nhận nút thứ hai.

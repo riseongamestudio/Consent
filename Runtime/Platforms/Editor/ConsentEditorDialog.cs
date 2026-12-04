@@ -23,9 +23,19 @@ namespace RiseOn.Consent.Platforms.Editor {
     /// <summary>Editor-only stand-ins; only the build's pack-owned notice has a prefab override.</summary>
     internal static class ConsentEditorDialog {
         internal static void Show(DialogLook look, string title, string message, params DialogChoice[] choices) {
-            var host = Create(title, message, look is DialogLook.IOSAlert ? "ios" : "android");
-            foreach (var choice in choices) AddChoice(host, choice);
-            host.FocusFirst();
+            Show(look, title, message, false, choices);
+        }
+
+        internal static void Show(DialogLook look, string title, string message, bool pause, params DialogChoice[] choices) {
+            var host = Create(title, message, look is DialogLook.IOSAlert ? "ios" : "android", pause);
+            try {
+                foreach (var choice in choices) AddChoice(host, choice);
+                host.FocusFirst();
+            } catch {
+                try { host.ReleasePause(); }
+                finally { UnityEngine.Object.Destroy(host.gameObject); }
+                throw;
+            }
         }
 
         internal static void Gdpr(Action consent, Action doNotConsent) {
@@ -86,12 +96,19 @@ namespace RiseOn.Consent.Platforms.Editor {
             host.FocusFirst();
         }
 
-        private static ConsentEditorDialogHost Create(string title, string message, string look) {
+        private static ConsentEditorDialogHost Create(string title, string message, string look, bool pause = false) {
             var root = new GameObject("Consent Dialog", typeof(UIDocument), typeof(ConsentEditorDialogHost));
             UnityEngine.Object.DontDestroyOnLoad(root);
             var host = root.GetComponent<ConsentEditorDialogHost>();
-            host.Build(title, message, look, ConsentSettings.Load().sortingOrder);
-            return host;
+            try {
+                if (pause) host.Pause();
+                host.Build(title, message, look, ConsentSettings.Load().sortingOrder);
+                return host;
+            } catch {
+                try { host.ReleasePause(); }
+                finally { UnityEngine.Object.Destroy(root); }
+                throw;
+            }
         }
 
         private static void AddChoice(ConsentEditorDialogHost host, DialogChoice choice) {

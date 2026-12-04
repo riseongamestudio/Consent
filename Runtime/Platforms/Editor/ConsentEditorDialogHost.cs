@@ -1,4 +1,5 @@
 ﻿using System;
+using RiseOn.Utils.Pause;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -8,9 +9,25 @@ namespace RiseOn.Consent.Platforms.Editor {
         private VisualElement overlay;
         private bool? dark;
         private VisualElement previousFocus;
+        private IDisposable gameplayPause;
+        private IDisposable audioPause;
 
         internal VisualElement Card { get; private set; }
         internal bool Closing { get; private set; }
+
+        internal void Pause() {
+            gameplayPause = IGameplayPauseHandler.EditorPause();
+            audioPause = IAudioPauseHandler.EditorPause();
+        }
+
+        internal void ReleasePause() {
+            var gameplay = gameplayPause;
+            var audio = audioPause;
+            gameplayPause = null;
+            audioPause = null;
+            try { audio?.Dispose(); }
+            finally { gameplay?.Dispose(); }
+        }
 
         internal void Build(string title, string message, string look, int sortingOrder) {
             panel = ScriptableObject.CreateInstance<PanelSettings>();
@@ -86,8 +103,12 @@ namespace RiseOn.Consent.Platforms.Editor {
         }
 
         private void OnDestroy() {
-            previousFocus?.Focus();
-            if (panel) Destroy(panel);
+            try {
+                previousFocus?.Focus();
+            } finally {
+                try { if (panel) Destroy(panel); }
+                finally { ReleasePause(); }
+            }
         }
     }
 }

@@ -1,5 +1,4 @@
 ﻿using System;
-using RiseOn.Utils;
 using UnityEditor;
 using UnityEngine;
 
@@ -97,29 +96,22 @@ namespace RiseOn.Consent.Platforms.Editor {
                 return;
             }
 
+            if (Application.isBatchMode) AnswerTracking(false, onDone);
+            else ShowTracking(onDone);
+        }
+
+        internal static void ShowTracking(Action<TrackingStatus> onDone) {
             // iOS stops Unity while a system alert is up; the Editor's pause stands in for it.
-            var paused = !Application.isBatchMode;
-            if (paused) IEditorPauseHandler.Pause();
-            Ask(DialogLook.IOSAlert, $"Allow “{Application.productName}” to track your activity across other companies’ apps and websites?", ConsentSettings.Load().TrackingPrompt, "Allow", "Ask App Not to Track", allowed => {
-                if (paused) IEditorPauseHandler.Resume();
-                var status = allowed ? TrackingStatus.Authorized : TrackingStatus.Denied;
-                PlayerPrefs.SetInt(TrackingKey, (int) status);
-                PlayerPrefs.Save();
-                onDone(status);
-            }, yesFirst: false);
+            ConsentEditorDialog.Show(DialogLook.IOSAlert, $"Allow “{Application.productName}” to track your activity across other companies’ apps and websites?", ConsentSettings.Load().TrackingPrompt, true
+              , new DialogChoice("Ask App Not to Track", () => AnswerTracking(false, onDone))
+              , new DialogChoice("Allow", () => AnswerTracking(true, onDone)));
+        }
 
-            // A dialog of two buttons, true for the yes one; batch mode answers no. A device may show the no button first, as iOS's tracking prompt does.
-            static void Ask(DialogLook look, string title, string message, string yes, string no, Action<bool> answered, bool yesFirst = true) {
-                if (Application.isBatchMode) {
-                    answered(false);
-                    return;
-                }
-
-                var yesChoice = new DialogChoice(yes, () => answered(true));
-                var noChoice  = new DialogChoice(no, () => answered(false));
-                if (yesFirst) ConsentEditorDialog.Show(look, title, message, yesChoice, noChoice);
-                else ConsentEditorDialog.Show(look, title, message, noChoice, yesChoice);
-            }
+        private static void AnswerTracking(bool allowed, Action<TrackingStatus> onDone) {
+            var status = allowed ? TrackingStatus.Authorized : TrackingStatus.Denied;
+            PlayerPrefs.SetInt(TrackingKey, (int) status);
+            PlayerPrefs.Save();
+            onDone(status);
         }
 
         public void ShowNotice(string title, string message, string policyButton, string continueButton, string url, Action onContinued) {

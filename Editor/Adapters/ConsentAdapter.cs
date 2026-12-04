@@ -7,7 +7,7 @@ using UnityEngine;
 namespace RiseOn.Consent.Editor.Adapters {
     /// <summary>
     /// What Consent knows about one other plugin that writes the same build values or runs its own consent flow.<br/>
-    /// The project's AdMob app ids are Consent's: an edit of them, on any page that shows them, is written into the plugin's settings at once by <see cref="Sync"/>, and an empty copy is filled before the build.<br/>
+    /// The project's AdMob app ids are Consent's: an edit of them, on any page that shows them, is written into the plugin's settings at once by <see cref="Sync"/>, and an empty copy needs the settings page's explicit fix before a build.<br/>
     /// A copy edited in the plugin's own window shows as an issue that stops the build, with a fix that makes it the project's.<br/>
     /// Consent reads the plugin's settings before the build, so a conflict stops the build however late the plugin writes, names the plugin in the message, and offers the fix.<br/>
     /// Plugins without an adapter are only caught by the checks on the build output.
@@ -78,8 +78,7 @@ namespace RiseOn.Consent.Editor.Adapters {
             var changed = Write(a, settings.AdMobAppIdAndroid, emptyOnly) | Write(i, settings.AdMobAppIdIOS, emptyOnly);
             if (!changed) return;
 
-            if (emptyOnly) asset.ApplyModifiedPropertiesWithoutUndo();
-            else asset.ApplyModifiedProperties();
+            asset.ApplyModifiedProperties();
             editedAssets.Add(asset.targetObject);
             DeferredSave.Request(asset.targetObject);
 
@@ -93,7 +92,7 @@ namespace RiseOn.Consent.Editor.Adapters {
         }
 
         /// <summary>
-        /// The plugin's app id fields against Consent's: one edited in the plugin's own window, so neither empty nor Consent's, stops the build, and its fix makes it the project's, written into every plugin's settings.
+        /// The plugin's app id fields against Consent's: an empty or differing value stops the build; only the settings page's explicit fix writes settings.
         /// </summary>
         protected IEnumerable<SettingsIssue> AppIds(SerializedObject asset, string android, string ios, ConsentSettings settings, string where) {
             // A version of the plugin that renamed its fields would otherwise drop out of the sync without a word.
@@ -102,15 +101,20 @@ namespace RiseOn.Consent.Editor.Adapters {
                 yield break;
             }
 
-            foreach (var issue in AppId(this, Field(asset, android), settings.AdMobAppIdAndroid, BuildTarget.Android, where)) yield return issue;
-            foreach (var issue in AppId(this, Field(asset, ios), settings.AdMobAppIdIOS, BuildTarget.iOS, where)) yield return issue;
+            foreach (var issue in AppId(this, Field(asset, android), settings.AdMobAppIdAndroid, BuildTarget.Android, where, settings)) yield return issue;
+            foreach (var issue in AppId(this, Field(asset, ios), settings.AdMobAppIdIOS, BuildTarget.iOS, where, settings)) yield return issue;
 
-            static IEnumerable<SettingsIssue> AppId(ConsentAdapter context, SerializedProperty field, string consent, BuildTarget target, string where) {
+            static IEnumerable<SettingsIssue> AppId(ConsentAdapter context, SerializedProperty field, string consent, BuildTarget target, string where, ConsentSettings settings) {
                 var theirs = field?.stringValue?.Trim() ?? "";
-                if (theirs.Length == 0 || theirs == consent) yield break;
+                if (field == null || theirs == consent) yield break;
 
                 var platform = target is BuildTarget.Android ? "Android" : "iOS";
-                yield return new SettingsIssue(target, true, $"{context.Name} has AdMob {platform} app id {theirs}, the project's is {Quote(consent)} ({where}).", "Use it", () => ConsentAppIdField.Set(target, theirs));
+                if (theirs.Length is 0) {
+                    yield return new SettingsIssue(target, true, $"{context.Name} has no AdMob {platform} app id ({where}). Fill empty IDs copies Consent's app IDs into this SDK's empty fields; existing IDs stay unchanged.", "Fill empty IDs", () => context.Sync(settings, emptyOnly: true));
+                    yield break;
+                }
+
+                yield return new SettingsIssue(target, true, $"{context.Name} has AdMob {platform} app id {theirs}, the project's is {Quote(consent)} ({where}). Use it copies this ID to Consent and every installed SDK's settings.", "Use it", () => ConsentAppIdField.Set(target, theirs));
 
                 static string Quote(string value) {
                     return value.Length is 0 ? "empty" : value;

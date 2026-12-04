@@ -67,7 +67,8 @@ namespace RiseOn.Consent {
 
         /// <summary>
         /// Opens the form again for the player to change their choices; raises <see cref="StateChanged"/> when they did.<br/>
-        /// Throws before the flow completes, on a platform the flow does not run on, and throws the <see cref="ConsentException"/> when the form fails.
+        /// Throws before the flow completes, on a platform the flow does not run on, and throws the <see cref="ConsentException"/> when the form fails.<br/>
+        /// Invalid GPP data throws <see cref="FormatException"/> and leaves the previous state unchanged.
         /// </summary>
         public static async UniTask ShowPrivacyOptionsAsync() {
             if (State == null) throw new InvalidOperationException($"{nameof(ConsentFlow)}: the privacy options form needs the flow to complete first");
@@ -194,7 +195,15 @@ namespace RiseOn.Consent {
                         await UniTask.SwitchToMainThread();
                     }
 
-                    var state = Read(platform);
+                    ConsentState state;
+                    try {
+                        state = Read(platform);
+                    } catch (FormatException error) {
+                        // ContinueAsync also has launch waiters, without RunAsync's error handling.
+                        completion.TrySetException(error);
+                        throw;
+                    }
+
                     State = state;
                     Debug.Log($"{nameof(ConsentFlow)}: {state}");
                     completion.TrySetResult(state);
@@ -230,19 +239,9 @@ namespace RiseOn.Consent {
               , canRequestAds: platform.CanRequestAds
               , hasUserConsent: !gdprApplies || platform.HasPurposeOneConsent
               , trackingStatus: platform.TrackingStatus
-              , doNotSell: DoNotSell(platform)
+              , doNotSell: GppUSOptOut.Read(platform.GppString, platform.GppSectionIds)
               , childDirected: Settings.ChildDirected
               , privacyOptionsRequired: platform.PrivacyOptionsRequired);
-
-            static bool DoNotSell(IConsentPlatform platform) {
-                try {
-                    return GppUSOptOut.Read(platform.GppString, platform.GppSectionIds);
-                } catch (FormatException e) {
-                    // An unreadable choice counts as an opt-out: wrongly honoring one only costs personalized ads.
-                    Debug.LogException(e);
-                    return true;
-                }
-            }
         }
 
         private sealed class Attempt {

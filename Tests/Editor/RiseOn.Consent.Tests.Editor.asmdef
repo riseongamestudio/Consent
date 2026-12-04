@@ -4,7 +4,8 @@
         "RiseOn.Consent",
         "UniTask",
         "UnityEngine.UI",
-        "RiseOn.Consent.Editor"
+        "RiseOn.Consent.Editor",
+        "RiseOn.Utils.Editor"
     ],
     "includePlatforms": [
         "Editor"

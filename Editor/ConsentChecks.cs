@@ -22,13 +22,13 @@ namespace RiseOn.Consent.Editor {
         public int callbackOrder => int.MinValue;
 
         public void OnPreprocessBuild(BuildReport report) {
-            var target = report.summary.platform;
+            Validate(report.summary.platform);
+        }
+
+        internal static void Validate(BuildTarget target) {
             if (target is not BuildTarget.Android and not BuildTarget.iOS) {
                 throw new BuildFailedException($"Consent: {target} is unsupported; choose Android or iOS in Build Profiles.");
             }
-
-            // A plugin's empty copy of the app ids takes Consent's, as a plugin added since has; a differing one is an issue below.
-            if (SettingsAssetUtils.FindPath<ConsentSettings>(ConsentSettings.ResourceName) != null) ConsentAdapter.SyncAll(ConsentSettingsProvider.Find(), emptyOnly: true);
 
             var issues   = Issues(target).Where(issue => issue.Concerns(target)).ToList();
             var blocking = issues.Where(issue => issue.Blocking).Select(issue => issue.Message).ToList();

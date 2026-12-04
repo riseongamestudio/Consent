@@ -34,7 +34,8 @@ và trong Editor. Dev chỉ build Android hoặc iOS; pack chặn các target kh
 |---|---|---|
 | Unity 6000.3 | | Bản đang dùng để phát triển |
 | [Odin Inspector](https://odininspector.com) | Cài tay từ Asset Store | Các mục của trang cài đặt |
-| `com.riseon.utils` 4.1.0 | Tự cài theo `package.json` | Các mục của trang cài đặt, dừng game dưới popup ATT trong Editor |
+| `com.riseon.utils` 4.1.0 | Tự cài theo `package.json` | Các mục của trang cài đặt |
+| `com.riseon.utils.pause` 1.0.0 | Tự cài theo `package.json`, từ registry RiseOn | Dừng gameplay và âm thanh dưới popup ATT giả lập |
 | `com.cysharp.unitask` 2.5.11 | Tự cài theo `package.json`, từ OpenUPM | Các hàm `async` |
 | `com.google.external-dependency-manager` 1.2.189 | Tự cài theo `package.json`, từ OpenUPM | Đưa SDK UMP native vào build |
 | `com.unity.modules.androidjni` 1.0.0 | Tự cài theo `package.json`, có sẵn trong Unity | Gọi UMP trên Android |
@@ -76,7 +77,7 @@ dụ `com.google.firebase`) vẫn được ưu tiên cho các gói đó.
 <!-- /riseon:self-install -->
 
 **Git URL**: phụ thuộc vẫn lấy theo version từ registry, nên manifest cần OpenUPM như ví
-dụ trên; `com.riseon.utils` lấy từ registry RiseOn, hoặc cài bằng git URL trước. Rồi
+dụ trên; `com.riseon.utils` và `com.riseon.utils.pause` lấy từ registry RiseOn, hoặc cài bằng git URL trước. Rồi
 *Package Manager → + → Add package from git URL*:
 
 ```
@@ -144,7 +145,7 @@ không.
 |---|---|
 | `WaitUntilCompleteAsync()` | Hoàn thành trên thread của Unity, trả `ConsentState` khi luồng xong |
 | `State` | `ConsentState?`; `null` khi luồng chưa xong |
-| `ShowPrivacyOptionsAsync()` | Mở lại form để người chơi đổi lựa chọn. Gọi khi luồng chưa xong thì ném `InvalidOperationException`; form lỗi thì ném `ConsentException`; trên [nền tảng khác](#nền-tảng-khác) thì ném `PlatformNotSupportedException` |
+| `ShowPrivacyOptionsAsync()` | Mở lại form để người chơi đổi lựa chọn. Gọi khi luồng chưa xong thì ném `InvalidOperationException`; form lỗi thì ném `ConsentException`, GPP hỏng thì ném `FormatException` và giữ State cũ; trên [nền tảng khác](#nền-tảng-khác) thì ném `PlatformNotSupportedException` |
 | `StateChanged` | Chỉ phát khi lựa chọn mới khác lựa chọn cũ; đối số là `State` mới |
 | `PrivacyPolicyUrl` | Trang chính sách của nền tảng đang chạy, theo mục Privacy Policy URL; trong Editor là của build target đang chọn |
 | `OpenPrivacyPolicy()` | Mở `PrivacyPolicyUrl` bằng trình duyệt |
@@ -225,10 +226,12 @@ cần app id trên trang Ads (AdMob, MAX, và LevelPlay khi bật AdMob Network)
 nào cũng là sửa bản đó.
 
 File settings của Google Mobile Ads, AppLovin MAX và LevelPlay cũng có ô app id. Pack
-ghi app id vào các file đó ngay khi sửa, và điền các ô còn trống trước khi build. Ô
-trong file của SDK bị sửa riêng (trong cửa sổ của SDK) thì đầu trang báo đỏ, build
-dừng, với nút **Use it**: lấy giá trị đó làm app id của project, rồi ghi lại vào mọi
-file.
+ghi app id vào các file đó ngay khi dev sửa App ID hoặc Test; hộp thông tin trên ô
+giải thích tác động này. Build chỉ đọc và kiểm, không sửa settings của SDK. Dev gặp ô
+SDK trống thì đầu trang báo đỏ, build dừng; nút **Fill empty IDs** chép App ID của
+Consent vào các ô trống của SDK đó, giữ nguyên ô đã có giá trị và hỗ trợ Undo. Ô SDK
+bị sửa riêng (trong cửa sổ của SDK) thì nút **Use it** lấy giá trị đó làm app id của
+project, rồi ghi lại vào mọi file settings SDK đã cài.
 
 Nút **Test** sau ô của mỗi nền tảng dành cho dev chưa có app trên AdMob mà muốn thử
 unit test của Google. Bật thì mọi nơi nhận app id (file settings của ba SDK,
@@ -263,6 +266,7 @@ của pack chạy sau mọi plugin khác mà nó có thể chạy sau, rồi ghi
 | Asset settings nằm ngoài thư mục `Resources`: game không đọc được, chạy với giá trị mặc định | Nút **Move it** |
 | Thiếu app id AdMob cho nền tảng đang build, hoặc app id sai dạng `ca-app-pub-<số>~<số>` | Điền ở trang settings |
 | URL chính sách của nền tảng đang build trống, hoặc không phải địa chỉ trang web `https://` | Sửa ở trang settings |
+| App id trong settings SDK trống, trong khi Consent đã có giá trị | Dev bấm **Fill empty IDs** để chép vào các ô trống của SDK được nêu; build không tự đồng bộ |
 | App id trong file settings của Google Mobile Ads, AppLovin MAX hoặc LevelPlay bị sửa riêng, khác của project | Nút **Use it** trên trang settings lấy giá trị đó làm app id của project; hoặc sửa lại trong cửa sổ của SDK. Xem [App id AdMob](#app-id-admob) |
 | Google Mobile Ads có câu xin tracking riêng | Nút **Clear it** |
 | AppLovin MAX bật Consent Flow riêng (người chơi sẽ gặp hai luồng) | Nút **Turn it off** |
@@ -298,13 +302,19 @@ Game đọc trạng thái do `ConsentFlow` trả về; constructor của `Consen
 | `CanRequestAds` | `canRequestAds` của UMP |
 | `HasUserConsent` | Không áp GDPR, hoặc đồng ý Purpose 1 trong `IABTCF_PurposeConsents` |
 | `TrackingStatus` | Trạng thái ATT; Android luôn `Authorized` |
-| `DoNotSell` | Người chơi chọn không cho bán hoặc chia sẻ dữ liệu theo luật một bang Mỹ, đọc từ chuỗi GPP mà UMP lưu. Chuỗi hỏng thì coi là `true` |
+| `DoNotSell` | Người chơi chọn không cho bán hoặc chia sẻ dữ liệu theo luật một bang Mỹ, đọc từ chuỗi GPP mà UMP lưu. Chuỗi hỏng ném `FormatException`, không tạo lựa chọn thay người chơi |
 | `ChildDirected` | Mục Child Directed của project |
 | `PrivacyOptionsRequired` | UMP yêu cầu game có nút mở lại form |
 
 Các SDK tự đọc khóa IAB thì không cần trường nào ở đây. Pack quảng cáo dùng
 `DoNotSell` cho SDK nào yêu cầu truyền tay (AppLovin MAX `SetDoNotSell`,
 LevelPlay `SetCCPA`).
+
+Dev xử lý dữ liệu GPP hỏng nhận nguyên `FormatException` qua cả
+`PopResultAsync()` và `WaitUntilCompleteAsync()` ở lần mở game; luồng không trả
+`ConsentSucceeded` và `State` vẫn chưa có. Lỗi khi mở privacy options truyền qua
+`ShowPrivacyOptionsAsync()`, giữ `State` hợp lệ trước đó và không phát `StateChanged`.
+Dev sửa dữ liệu/schema CMP trước khi chạy lại, không coi lỗi là một lựa chọn opt-out.
 
 ## Tuỳ biến notice
 
@@ -373,8 +383,13 @@ giả lập; dev kiểm giao diện UMP/ATT thật bằng SDK trên thiết bị
   pack không tạo hoặc sửa EventSystem của game. Modal nhận pointer/navigation;
   game tự gate raw gameplay input trong lúc đợi consent. Xem
   [Unity runtime UI events](https://docs.unity.com/en-us/engine/6000.3/manual/uitoolkits/uielements/uie-support-for-runtime-ui/uie-render-runtime-ui/uie-runtime-event-system).
-- Chỉ popup ATT dừng game, qua `IEditorPauseHandler` của Utils. Game cần pause riêng
-  đọc [EditorPauseHandler](https://github.com/riseongamestudio/Utils/blob/main/Core/Runtime/EditorPauseHandler/README.md).
+- Dev thử popup ATT sẽ thấy gameplay và âm thanh cùng pause qua
+  `IGameplayPauseHandler.EditorPause()` và `IAudioPauseHandler.EditorPause()` của
+  `com.riseon.utils.pause`. Pack giữ hai handle tới khi popup bị hủy, kể cả fade đóng
+  và lỗi callback. Yêu cầu pause khác của game vẫn có hiệu lực sau khi popup đóng.
+  Game tùy biến cách pause bằng hai interface; xem
+  [Utils Pause](https://github.com/riseongamestudio/Utils/blob/main/Pause/README.md).
+  Form UMP và notice giả lập cho game chạy tiếp như trên thiết bị.
 
 Khi Unity chạy batchmode (test tự động, build bằng dòng lệnh) không ai bấm được: mọi
 hộp thoại nhận nút thứ hai (không đồng ý, `Denied`, giữ bán dữ liệu), riêng hộp thoại
