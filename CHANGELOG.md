@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.consent` được ghi ở đây.
 
 ## [Unreleased]
 
+## [3.1.2] - 2026-12-04
+
 ### Sửa
 
 - Người bảo trì dùng hằng local `Segments` theo PascalCase trong hai hàm vẽ vòng và đĩa của preview Editor; số đoạn và hình vẽ giữ nguyên.
