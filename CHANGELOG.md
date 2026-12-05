@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.consent` được ghi ở đây.
 
 ## [Unreleased]
 
+## [4.0.1] - 2026-12-05
+
 ### Sửa
 
 - Dev mở RiseOn > Consent khi chưa có settings trên desktop/WebGL thấy nút **Create settings** để cấu hình mobile hoặc giả lập Editor. Pack chỉ tạo asset khi dev bấm nút; build desktop/WebGL vẫn không cần settings.
