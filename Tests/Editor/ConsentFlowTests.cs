@@ -80,6 +80,33 @@ namespace RiseOn.Consent.Tests {
             Assert.That(ConsentFlow.State, Is.Null);
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public void ThemeReadsInstalledPlatform(bool dark) {
+            platform.IsDark = dark;
+            Assert.That(ConsentTheme.IsDark, Is.EqualTo(dark));
+            platform.IsDark = !dark;
+            Assert.That(ConsentTheme.IsDark, Is.EqualTo(!dark));
+        }
+
+        [Test]
+        public void MissingThemeBootstrapFailsExplicitly() {
+            ConsentPlatform.Install(null);
+            Assert.Throws<InvalidOperationException>(() => _ = ConsentTheme.IsDark);
+        }
+
+        [Test]
+        public void MissingSupportedBootstrapFaultsBothLaunchTasks() {
+            ConsentPlatform.Install(null);
+            var completed = ConsentFlow.WaitUntilCompleteAsync();
+            var result = ConsentFlow.PopResultAsync();
+            LogAssert.Expect(LogType.Exception, new Regex("InvalidOperationException: ConsentFlow: no platform bootstrap installed"));
+            Run();
+            Assert.Throws<InvalidOperationException>(() => completed.GetAwaiter().GetResult());
+            Assert.Throws<InvalidOperationException>(() => result.GetAwaiter().GetResult());
+            Assert.That(ConsentFlow.State, Is.Null);
+        }
+
         private static void Run() {
             typeof(ConsentFlow).GetMethod("Run", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, null);
         }
@@ -89,6 +116,7 @@ namespace RiseOn.Consent.Tests {
         }
 
         private sealed class Platform : IConsentPlatform {
+            public bool IsDark { get; set; }
             public bool CanRequestAds { get; set; } = true;
             public bool PrivacyOptionsRequired => true;
             public bool GdprApplies => true;

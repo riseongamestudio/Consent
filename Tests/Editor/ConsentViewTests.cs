@@ -1,5 +1,6 @@
 ﻿using System.Linq;
 using NUnit.Framework;
+using RiseOn.Consent.Platforms.Editor;
 using UnityEditor;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -19,7 +20,13 @@ namespace RiseOn.Consent.Tests {
 
         [Test]
         public void EditorThemeMatchesEditorSkin() {
-            Assert.That(ConsentTheme.IsDark, Is.EqualTo(EditorGUIUtility.isProSkin));
+            var previous = ConsentPlatform.Installed;
+            try {
+                ConsentPlatform.Install(new ConsentPlatformEditor());
+                Assert.That(ConsentTheme.IsDark, Is.EqualTo(EditorGUIUtility.isProSkin));
+            } finally {
+                ConsentPlatform.Install(previous);
+            }
         }
 
         [Test]

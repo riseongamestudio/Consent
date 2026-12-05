@@ -8,6 +8,8 @@ namespace RiseOn.Consent {
         /// </summary>
         void Request(bool tagForUnderAgeOfConsent, ConsentDebugGeography debugGeography, string[] testDeviceHashedIds, Action<ConsentException> onDone);
 
+        bool IsDark { get; }
+
         bool CanRequestAds { get; }
         bool PrivacyOptionsRequired { get; }
 

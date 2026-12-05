@@ -52,7 +52,7 @@ namespace RiseOn.Consent {
         internal string privacyPolicyUrlIOS;
 
         [SerializeField, AssetsOnly, LabelText("View prefab")]
-        [Tooltip("Optional UI Toolkit notice shown in builds and the Editor. Empty uses the native device dialog. This never replaces UMP or ATT.")]
+        [Tooltip("Optional UI Toolkit notice shown on Android, iOS and in the Editor. Empty uses the native device dialog. This never replaces UMP or ATT.")]
         internal ConsentNoticeView noticeViewPrefab;
 
         [SerializeField, LabelText("Sorting order")]

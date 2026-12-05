@@ -8,6 +8,7 @@ namespace RiseOn.Consent.Platforms.IOS {
         private delegate void StatusCallback(IntPtr context, int status);
         private delegate void DoneCallback(IntPtr context);
 
+        [DllImport("__Internal")] [return: MarshalAs(UnmanagedType.I1)] private static extern bool ROConsentIsDark();
         [DllImport("__Internal")] private static extern void ROConsentRequest([MarshalAs(UnmanagedType.I1)] bool tagForUnderAgeOfConsent, int debugGeography, string testDeviceHashedIds, IntPtr context, ErrorCallback callback);
         [DllImport("__Internal")] [return: MarshalAs(UnmanagedType.I1)] private static extern bool ROConsentCanRequestAds();
         [DllImport("__Internal")] [return: MarshalAs(UnmanagedType.I1)] private static extern bool ROConsentIsPrivacyOptionsRequired();
@@ -24,6 +25,7 @@ namespace RiseOn.Consent.Platforms.IOS {
             ROConsentRequest(tagForUnderAgeOfConsent, (int)debugGeography, string.Join("\n", testDeviceHashedIds), Pin(onDone), OnError);
         }
 
+        public bool IsDark => ROConsentIsDark();
         public bool CanRequestAds => ROConsentCanRequestAds();
         public bool PrivacyOptionsRequired => ROConsentIsPrivacyOptionsRequired();
         public bool GdprApplies => ROConsentGDPRApplies();

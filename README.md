@@ -6,7 +6,8 @@ GDPR hoặc luật bang Mỹ của Google UMP, hộp thoại thông báo chính 
 mở game; bên nào cần chờ thì `await ConsentFlow.WaitUntilCompleteAsync()`.
 
 Package `com.riseon.consent`, namespace `RiseOn.Consent`. Chạy trên Android, iOS
-và trong Editor. Dev chỉ build Android hoặc iOS; pack chặn các target khác trước khi build.
+và trong Editor. Dev vẫn build được desktop/WebGL khi cài pack; trên các player này,
+luồng trả `ConsentUnsupported` và log một lỗi lúc khởi tạo.
 
 ## Mục lục
 
@@ -194,8 +195,11 @@ ra thì luồng chờ mãi; lỗi chỉ hiện trong log.
 
 ## Nền tảng khác
 
-Pack dừng build WebGL và desktop bằng `BuildFailedException`. Dev chọn Android hoặc
-iOS trong Build Profiles; Editor vẫn dùng hộp thoại giả để thử luồng.
+Dev build WebGL và desktop không cần cấu hình ID hoặc settings mobile của Consent.
+Khi player khởi tạo, pack log đúng một lỗi rồi hoàn tất bằng `ConsentUnsupported`;
+`WaitUntilCompleteAsync()` trả state không cho request ads, không có privacy options.
+Pack không gọi UMP, ATT hoặc mở notice trên các player này. Editor vẫn dùng hộp thoại
+giả để dev thử luồng theo build target.
 Nếu bootstrap của nền tảng hỗ trợ không được cài, hai task kết quả báo lỗi thay vì
 trả một trạng thái đồng ý giả.
 
@@ -213,7 +217,7 @@ sửa nếu sửa được ngay.
 |---|---|
 | AdMob App ID | Hai ô Android và iOS trên một dòng; cửa sổ hẹp thì mỗi ô một dòng, nút **Test** liền sau mỗi ô. Lấy ở AdMob > Apps > App settings. Build ghi vào manifest và `Info.plist`. Xem [App id AdMob](#app-id-admob) |
 | Child Directed | Game cho trẻ em: UMP coi mọi người chơi là chưa đủ tuổi đồng ý, iOS không hỏi ATT, build không ghi câu xin tracking và trang ẩn mục Tracking prompt |
-| Privacy Policy URL | Trang chính sách mà nút trong game và hộp thoại thông báo mở, một trang cho cả hai nền tảng, điền sẵn trang của RiseOn. Nút cuối dòng tách thành hai ô Android và iOS, bắt đầu từ trang đang có; tách rồi thì nút đó nối lại, giữ trang của Android. Ô trống hoặc không phải địa chỉ web thì chặn build |
+| Privacy Policy URL | Trang chính sách mà nút trong game và hộp thoại thông báo mở, một trang cho cả hai nền tảng, điền sẵn trang của RiseOn. Nút cuối dòng tách thành hai ô Android và iOS, bắt đầu từ trang đang có; tách rồi thì nút đó nối lại, giữ trang của Android. Ô trống hoặc không phải địa chỉ web thì chặn build Android/iOS |
 | Tracking prompt (iOS) | Câu dưới tiêu đề popup ATT, tiếng Anh, ghi vào `Info.plist`. Để trống là câu của pack; nút mũi tên vòng trong đầu phải ô quay về câu đó |
 | Notice appearance | Dev chọn **View prefab** cho thông báo chính sách hoặc để trống để dùng native trên Android/iOS. **Sorting order** mặc định `31000`, áp dụng cho panel của prefab và mọi giả lập Editor; hộp thoại native dùng thứ tự cửa sổ của nền tảng |
 | Testing the form | Gập sẵn; trong có Region, hai dòng cho Editor, và danh sách Test devices ở cuối, gập được. Xem [Thử form](#thử-form) |

@@ -126,6 +126,66 @@ namespace RiseOn.Consent.Tests {
         }
 
         [UnityTest]
+        public IEnumerator CustomNoticeTracksLightAndDarkPlatformThemes() {
+            var previous = ConsentPlatform.Installed;
+            var platform = new ThemePlatform();
+            var source = new GameObject("Theme notice prefab");
+            source.SetActive(false);
+            var panel = ScriptableObject.CreateInstance<PanelSettings>();
+            source.AddComponent<UIDocument>().panelSettings = panel;
+            var prefab = source.AddComponent<NoticeProbeView>();
+            try {
+                ConsentPlatform.Install(platform);
+                var task = ConsentNoticeHost.ShowAsync(prefab, new ConsentNotice("Title", "Message", "Policy", "Continue", "https://example.com"), 31000);
+                yield return null;
+                var view = NoticeProbeView.instance;
+                var root = view.GetComponent<UIDocument>().rootVisualElement;
+                foreach (var dark in new[] { false, true, false }) {
+                    platform.IsDark = dark;
+                    view.RefreshTheme();
+                    Assert.That(root.ClassListContains("riseon-dark"), Is.EqualTo(dark));
+                    Assert.That(root.ClassListContains("riseon-light"), Is.EqualTo(!dark));
+                }
+                NoticeProbeView.done.TrySetResult();
+                yield return null;
+                Assert.DoesNotThrow(() => task.GetAwaiter().GetResult());
+                Assert.That(view == null, Is.True);
+            } finally {
+                ConsentPlatform.Install(previous);
+                if (NoticeProbeView.instance) Object.Destroy(NoticeProbeView.instance.gameObject);
+                Object.Destroy(source);
+                Object.Destroy(panel);
+            }
+        }
+
+        private sealed class ThemePlatform : IConsentPlatform {
+            public bool IsDark { get; set; }
+            public bool CanRequestAds => throw new InvalidOperationException();
+            public bool PrivacyOptionsRequired => throw new InvalidOperationException();
+            public bool GdprApplies => throw new InvalidOperationException();
+            public bool HasPurposeOneConsent => throw new InvalidOperationException();
+            public string GppString => throw new InvalidOperationException();
+            public string GppSectionIds => throw new InvalidOperationException();
+            public TrackingStatus TrackingStatus => throw new InvalidOperationException();
+
+            public void Request(bool underAge, ConsentDebugGeography region, string[] ids, Action<ConsentException> done) {
+                throw new InvalidOperationException();
+            }
+
+            public void ShowPrivacyOptions(Action<ConsentException> done) {
+                throw new InvalidOperationException();
+            }
+
+            public void RequestTracking(Action<TrackingStatus> done) {
+                throw new InvalidOperationException();
+            }
+
+            public void ShowNotice(string title, string message, string policy, string proceed, string url, Action done) {
+                throw new InvalidOperationException();
+            }
+        }
+
+        [UnityTest]
         public IEnumerator CustomNoticeClonesPanelAndCancelsWithoutContinuing() {
             var source = new GameObject("Notice prefab");
             source.SetActive(false);

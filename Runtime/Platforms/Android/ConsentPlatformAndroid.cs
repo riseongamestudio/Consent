@@ -19,6 +19,15 @@ namespace RiseOn.Consent.Platforms.Android {
             bridge.CallStatic("request", activity, tagForUnderAgeOfConsent, (int)debugGeography, testDeviceHashedIds, new Listener(onDone));
         }
 
+        public bool IsDark {
+            get {
+                using var activity = Activity;
+                using var resources = activity.Call<AndroidJavaObject>("getResources");
+                using var configuration = resources.Call<AndroidJavaObject>("getConfiguration");
+                return (configuration.Get<int>("uiMode") & 0x30) is 0x20;
+            }
+        }
+
         public bool CanRequestAds => Call<bool>("canRequestAds");
         public bool PrivacyOptionsRequired => Call<bool>("isPrivacyOptionsRequired");
         public bool GdprApplies => Call<bool>("gdprApplies");

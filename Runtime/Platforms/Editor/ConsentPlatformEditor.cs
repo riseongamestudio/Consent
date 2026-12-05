@@ -45,6 +45,7 @@ namespace RiseOn.Consent.Platforms.Editor {
             onDone(null);
         }
 
+        public bool IsDark => EditorGUIUtility.isProSkin;
         public bool CanRequestAds => PlayerPrefs.GetInt(DecidedKey) != 0;
         public bool PrivacyOptionsRequired => CanRequestAds && region is ConsentDebugGeography.EEA or ConsentDebugGeography.RegulatedUSState;
         public bool GdprApplies => region is ConsentDebugGeography.EEA && PlayerPrefs.GetInt(DecidedKey) == 2;

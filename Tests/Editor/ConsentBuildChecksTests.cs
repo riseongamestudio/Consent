@@ -46,6 +46,76 @@ namespace RiseOn.Consent.Tests {
             Undo.ClearAll();
         }
 
+        [TestCase(BuildTarget.StandaloneWindows64)]
+        [TestCase(BuildTarget.StandaloneOSX)]
+        [TestCase(BuildTarget.StandaloneLinux64)]
+        [TestCase(BuildTarget.WebGL)]
+        public void UnsupportedBuildSkipsMobileSettings(BuildTarget target) {
+            settings.adMobAppIdAndroid = "";
+            settings.adMobAppIdIOS = "invalid";
+            settings.privacyPolicyUrl = "";
+            Assert.DoesNotThrow(() => ConsentChecks.Validate(target));
+            Assert.That(ConsentChecks.Issues(target), Is.Empty);
+            AssetDatabase.DeleteAsset(AssetDatabase.GetAssetPath(settings));
+            Assert.DoesNotThrow(() => ConsentChecks.Validate(target));
+            Assert.That(ConsentChecks.Issues(target), Is.Empty);
+            Assert.That(adapter.SyncCalls, Is.Zero);
+        }
+
+        [UnityTest]
+        public IEnumerator SettingsPageCreatesSettingsOnlyWhenClicked() {
+            AssetDatabase.DeleteAsset(AssetDatabase.GetAssetPath(settings));
+            yield return null;
+            foreach (var width in new[] { 340, 700 }) {
+                var provider = ConsentSettingsProvider.Create();
+                var window = ScriptableObject.CreateInstance<ConsentSettingsTestWindow>();
+                var createdPath = SettingsAssetUtils.DefaultPath(ConsentSettings.ResourceName);
+                try {
+                    window.provider = provider;
+                    window.minSize = new Vector2(width, 100);
+                    window.maxSize = new Vector2(width, 1000);
+                    window.position = new Rect(0, 0, width, 600);
+                    window.ShowUtility();
+                    window.position = new Rect(window.position.x, window.position.y, width, 600);
+                    for (var i = 0; i < 3; i++) {
+                        window.SendEvent(new Event { type = EventType.Layout });
+                        window.SendEvent(new Event { type = EventType.Repaint });
+                        yield return null;
+                    }
+
+                    Assert.That(window.error, Is.Null);
+                    Assert.That(window.repaints, Is.GreaterThan(0), "The provider must draw in batchmode.");
+                    Assert.That(SettingsAssetUtils.FindPath<ConsentSettings>(ConsentSettings.ResourceName), Is.Null, "Opening the page must not create an asset.");
+                    Assert.That(window.content.height, Is.GreaterThan(20), "The empty page must offer setup.");
+                    Assert.That(window.content.width, Is.EqualTo(width).Within(1));
+                    var emptyHeight = window.content.height;
+                    Debug.Log("P01_PROVIDER_GEOMETRY target=" + EditorUserBuildSettings.activeBuildTarget + " width=" + width + " content=" + window.content + " window=" + window.position);
+                    var click = new Vector2(window.content.xMax - 65, window.content.yMax - 24);
+                    window.SendEvent(new Event { type = EventType.MouseDown, mousePosition = click, button = 0 });
+                    window.SendEvent(new Event { type = EventType.MouseUp, mousePosition = click, button = 0 });
+                    yield return null;
+
+                    Assert.That(window.error, Is.Null);
+                    var created = AssetDatabase.LoadAssetAtPath<ConsentSettings>(createdPath);
+                    Assert.That(created, Is.Not.Null, "Clicking Create settings must create the Resources asset.");
+                    Assert.That(created.PrivacyPolicyUrl(false), Is.EqualTo(ConsentSettings.DefaultPrivacyPolicyUrl));
+                    for (var i = 0; i < 3; i++) {
+                        window.SendEvent(new Event { type = EventType.Layout });
+                        window.SendEvent(new Event { type = EventType.Repaint });
+                        yield return null;
+                    }
+                    Assert.That(window.error, Is.Null);
+                    Assert.That(window.content.height, Is.GreaterThan(emptyHeight + 100), "The provider must show the settings fields after creation.");
+                    Assert.That(AssetDatabase.FindAssets("t:" + nameof(ConsentSettings)).Select(AssetDatabase.GUIDToAssetPath).Count(path => Path.GetFileNameWithoutExtension(path) is ConsentSettings.ResourceName), Is.EqualTo(1));
+                } finally {
+                    window.Close();
+                    provider.deactivateHandler?.Invoke();
+                    AssetDatabase.DeleteAsset(createdPath);
+                }
+                yield return null;
+            }
+        }
+
         [TestCase(BuildTarget.Android, "", false)]
         [TestCase(BuildTarget.iOS, "", false)]
         [TestCase(BuildTarget.Android, "", true)]
@@ -130,6 +200,25 @@ namespace RiseOn.Consent.Tests {
             public override void Sync(ConsentSettings settings, bool emptyOnly = false) {
                 SyncCalls++;
                 SyncAppIds(new SerializedObject(sdk), nameof(ConsentSettings.adMobAppIdAndroid), nameof(ConsentSettings.adMobAppIdIOS), settings, emptyOnly);
+            }
+        }
+    }
+
+    internal sealed class ConsentSettingsTestWindow : EditorWindow {
+        internal SettingsProvider provider;
+        internal Rect content;
+        internal int repaints;
+        internal Exception error;
+
+        private void OnGUI() {
+            try {
+                provider.guiHandler("");
+                if (Event.current.type is EventType.Repaint) {
+                    content = GUILayoutUtility.GetLastRect();
+                    repaints++;
+                }
+            } catch (Exception exception) {
+                error = exception;
             }
         }
     }

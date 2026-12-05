@@ -26,9 +26,7 @@ namespace RiseOn.Consent.Editor {
         }
 
         internal static void Validate(BuildTarget target) {
-            if (target is not BuildTarget.Android and not BuildTarget.iOS) {
-                throw new BuildFailedException($"Consent: {target} is unsupported; choose Android or iOS in Build Profiles.");
-            }
+            if (target is not BuildTarget.Android and not BuildTarget.iOS) return;
 
             var issues   = Issues(target).Where(issue => issue.Concerns(target)).ToList();
             var blocking = issues.Where(issue => issue.Blocking).Select(issue => issue.Message).ToList();
@@ -39,9 +37,7 @@ namespace RiseOn.Consent.Editor {
 
         public static IEnumerable<SettingsIssue> Issues(BuildTarget target = BuildTarget.NoTarget) {
             if (target is BuildTarget.NoTarget) target = EditorUserBuildSettings.activeBuildTarget;
-            if (target is not BuildTarget.Android and not BuildTarget.iOS) {
-                yield return new SettingsIssue(BuildTarget.NoTarget, true, "Consent builds require Android or iOS.", "Build Profiles", () => EditorApplication.ExecuteMenuItem("File/Build Profiles"));
-            }
+            if (target is not BuildTarget.Android and not BuildTarget.iOS) yield break;
 
             var path = SettingsAssetUtils.FindPath<ConsentSettings>(ConsentSettings.ResourceName);
             if (path == null) {

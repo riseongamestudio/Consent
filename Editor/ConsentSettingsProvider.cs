@@ -33,13 +33,13 @@ namespace RiseOn.Consent.Editor {
         }
 
         [SettingsProvider]
-        private static SettingsProvider Create() {
+        internal static SettingsProvider Create() {
             return new(PagePath, SettingsScope.Project) {
                 guiHandler = _ => {
                     using var page = SettingsPage.Begin();
                     var settings = SettingsAssetUtils.Find<ConsentSettings>(ConsentSettings.ResourceName);
                     if (!settings) {
-                        DrawIssues();
+                        if (HelpBoxUtils.Draw("Create Consent settings to configure the mobile flow and Editor simulation.", MessageType.Info, new GUIContent("Create settings"))) LoadOrCreate();
                         return;
                     }
 

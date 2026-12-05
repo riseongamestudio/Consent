@@ -6,6 +6,17 @@ Mọi thay đổi đáng kể của `com.riseon.consent` được ghi ở đây.
 
 ## [Unreleased]
 
+### Sửa
+
+- Dev mở RiseOn > Consent khi chưa có settings trên desktop/WebGL thấy nút **Create settings** để cấu hình mobile hoặc giả lập Editor. Pack chỉ tạo asset khi dev bấm nút; build desktop/WebGL vẫn không cần settings.
+
+- Dev dùng notice prefab UI Toolkit trên Android IL2CPP không còn kéo binding theme iOS vào Core. Pack đọc theme qua implementation Android, iOS hoặc Editor tương ứng; iOS giữ binding native và kiểu trả về bool một byte.
+- Dev build desktop/WebGL không cần settings hoặc ID mobile của Consent. Player trả `ConsentUnsupported`, log một lỗi lúc khởi tạo và không gọi UMP, ATT hoặc notice; cấu hình sai trên Android/iOS vẫn chặn build.
+
+### Nâng cấp
+
+- Dev nâng từ 4.0.0 giữ nguyên API, prefab và dữ liệu consent. Game build desktop/WebGL xử lý `ConsentUnsupported` và state không cho request ads; Editor vẫn chạy giả lập.
+
 ## [4.0.0] - 2026-12-05
 
 ### Phụ thuộc

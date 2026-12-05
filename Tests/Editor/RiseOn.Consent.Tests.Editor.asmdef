@@ -5,6 +5,7 @@
         "UniTask",
         "UnityEngine.UI",
         "RiseOn.Consent.Editor",
+        "RiseOn.Consent.Platforms.Editor",
         "RiseOn.Utils.Editor"
     ],
     "includePlatforms": [
