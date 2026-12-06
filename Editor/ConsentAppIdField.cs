@@ -21,7 +21,11 @@ namespace RiseOn.Consent.Editor {
         /// <summary>Draws the field on a row of its own, under <paramref name="label"/> or "AdMob App ID".</summary>
         public static void Draw(string label = "AdMob App ID") {
             EditorGUILayout.HelpBox("Editing an app ID or Test also writes the app IDs in Google Mobile Ads, AppLovin MAX and LevelPlay settings when installed. Build only checks these settings.", MessageType.Info);
-            var settings = ConsentSettingsProvider.LoadOrCreate();
+            var settings = SettingsAssetUtils.Find<ConsentSettings>(ConsentSettings.ResourceName);
+            if (!settings) {
+                if (HelpBoxUtils.Draw("Create Consent settings to configure shared app IDs.", MessageType.Info, new GUIContent("Open Consent"))) ConsentSettingsProvider.Open();
+                return;
+            }
             if (serialized == null || serialized.targetObject != settings) serialized = new SerializedObject(settings);
 
             serialized.Update();

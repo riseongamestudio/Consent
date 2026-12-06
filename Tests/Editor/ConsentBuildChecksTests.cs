@@ -63,18 +63,44 @@ namespace RiseOn.Consent.Tests {
         }
 
         [UnityTest]
+        public IEnumerator SharedAppIdRepaintDoesNotCreateSettings() {
+            AssetDatabase.DeleteAsset(AssetDatabase.GetAssetPath(settings));
+            yield return null;
+            foreach (var width in new[] { 340, 700 }) {
+                var window = ScriptableObject.CreateInstance<ConsentSettingsTestWindow>();
+                try {
+                    window.sharedAppId = true;
+                    window.position = new Rect(-20000, -20000, width, 600);
+                    window.ShowUtility();
+                    window.position = new Rect(-20000, -20000, width, 600);
+                    for (var i = 0; i < 3; i++) {
+                        window.SendEvent(new Event { type = EventType.Layout });
+                        window.SendEvent(new Event { type = EventType.Repaint });
+                        yield return null;
+                    }
+                    Assert.That(window.error, Is.Null);
+                    Assert.That(window.repaints, Is.GreaterThan(0));
+                    Assert.That(SettingsAssetUtils.FindPath<ConsentSettings>(ConsentSettings.ResourceName), Is.Null);
+                    Assert.That(adapter.SyncCalls, Is.Zero);
+                } finally {
+                    window.Close();
+                }
+            }
+        }
+
+        [UnityTest]
         public IEnumerator SettingsPageCreatesSettingsOnlyWhenClicked() {
             AssetDatabase.DeleteAsset(AssetDatabase.GetAssetPath(settings));
             yield return null;
             foreach (var width in new[] { 340, 700 }) {
                 var provider = ConsentSettingsProvider.Create();
                 var window = ScriptableObject.CreateInstance<ConsentSettingsTestWindow>();
-                var createdPath = SettingsAssetUtils.DefaultPath(ConsentSettings.ResourceName);
+                var createdPath = "Assets/RiseOn/Consent/Resources/" + ConsentSettings.ResourceName + ".asset";
                 try {
                     window.provider = provider;
                     window.minSize = new Vector2(width, 100);
                     window.maxSize = new Vector2(width, 1000);
-                    window.position = new Rect(0, 0, width, 600);
+                    window.position = new Rect(-20000, -20000, width, 600);
                     window.ShowUtility();
                     window.position = new Rect(window.position.x, window.position.y, width, 600);
                     for (var i = 0; i < 3; i++) {
@@ -206,13 +232,15 @@ namespace RiseOn.Consent.Tests {
 
     internal sealed class ConsentSettingsTestWindow : EditorWindow {
         internal SettingsProvider provider;
+        internal bool sharedAppId;
         internal Rect content;
         internal int repaints;
         internal Exception error;
 
         private void OnGUI() {
             try {
-                provider.guiHandler("");
+                if (sharedAppId) ConsentAppIdField.Draw();
+                else provider.guiHandler("");
                 if (Event.current.type is EventType.Repaint) {
                     content = GUILayoutUtility.GetLastRect();
                     repaints++;

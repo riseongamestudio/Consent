@@ -46,7 +46,7 @@ namespace RiseOn.Consent.Editor {
             }
 
             if (!path.Contains("/Resources/")) {
-                yield return new SettingsIssue(BuildTarget.NoTarget, true, $"{path} is outside a Resources folder, so the game cannot load it and runs with the defaults.", "Move it", () => SettingsAssetUtils.MoveToResources<ConsentSettings>(ConsentSettings.ResourceName));
+                yield return new SettingsIssue(BuildTarget.NoTarget, true, $"{path} is outside a Resources folder, so the game cannot load it and runs with the defaults.", "Move it", () => ConsentSettingsProvider.MoveSettings());
             }
 
             var settings = ConsentSettingsProvider.Find();

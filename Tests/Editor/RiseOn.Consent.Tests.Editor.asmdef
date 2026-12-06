@@ -6,7 +6,8 @@
         "UnityEngine.UI",
         "RiseOn.Consent.Editor",
         "RiseOn.Consent.Platforms.Editor",
-        "RiseOn.Utils.Editor"
+        "RiseOn.Utils.Editor",
+        "RiseOn.Bootstrapper"
     ],
     "includePlatforms": [
         "Editor"

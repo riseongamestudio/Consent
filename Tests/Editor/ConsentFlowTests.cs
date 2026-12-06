@@ -28,56 +28,118 @@ namespace RiseOn.Consent.Tests {
             UnityEngine.Object.DestroyImmediate(settings);
         }
 
+        [TestCase(false)]
+        [TestCase(true)]
+        public async System.Threading.Tasks.Task FailureUsesConfiguredPlayerTextAndKeepsDiagnostics(bool caughtException) {
+            var step = ConsentSdk.Boot;
+            var boot = step.Settings;
+            var title = boot.FailureTitle;
+            var message = boot.FailureMessage;
+            try {
+                boot.FailureTitle = "Localized title";
+                boot.FailureMessage = "Localized player message";
+                RiseOn.Bootstrapper.BootContext context = null;
+                if (caughtException) {
+                    // A context without a session makes Begin throw before the SDK runs.
+                    context = (RiseOn.Bootstrapper.BootContext)Activator.CreateInstance(typeof(RiseOn.Bootstrapper.BootContext), System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic, null, new object[] { null, null }, null);
+                } else {
+                    platform.CanRequestAds = false;
+                    platform.RequestError = new ConsentException(ConsentErrorKind.Network, "SDK diagnostic details");
+                    LogAssert.Expect(LogType.Error, new Regex("ConsentFlow: UMP failed.*waiting for a retry"));
+                }
+                var result = await step.ExecuteAsync(context, default);
+                Assert.That(result.Outcome, Is.EqualTo(RiseOn.Bootstrapper.BootOutcome.Failed));
+                Assert.That(result.Failure.Title, Is.EqualTo(boot.FailureTitle));
+                Assert.That(result.Failure.Message, Is.EqualTo(boot.FailureMessage));
+                Assert.That(result.Failure.Domain, Is.EqualTo("RiseOn.Consent"));
+                Assert.That(result.Failure.Phase, Is.EqualTo("Request"));
+                Assert.That(result.Failure.Code, Is.EqualTo(caughtException ? nameof(NullReferenceException) : "Network"));
+                Assert.That(result.Failure.Exception, Is.Not.Null);
+                Assert.That(result.Failure.Exception.Message, Is.Not.EqualTo(boot.FailureMessage));
+                Assert.That(result.Failure.Actions, Is.EqualTo(new[] { RiseOn.Bootstrapper.BootAction.Retry }));
+            } finally {
+                boot.FailureTitle = title;
+                boot.FailureMessage = message;
+            }
+        }
+
+        [Test]
+        public void ConsumerBeforeBootFailsImmediately() {
+            Assert.Throws<InvalidOperationException>(() => ConsentFlow.WaitUntilCompleteAsync());
+            Assert.That(ConsentFlow.State, Is.Null);
+        }
+
+        [UnityTest]
+        public System.Collections.IEnumerator InvalidGppDoesNotLeaveAnUnobservedCompletionError() {
+            platform.GppString = "!bad";
+            var unobserved = 0;
+            Action<Exception> observe = _ => System.Threading.Interlocked.Increment(ref unobserved);
+            Cysharp.Threading.Tasks.UniTaskScheduler.UnobservedTaskException += observe;
+            try {
+                LogAssert.Expect(LogType.Exception, new Regex("FormatException: GPP:"));
+                var result = ConsentSdk.Boot.ExecuteAsync(null, default).GetAwaiter().GetResult();
+                Assert.That(result.Failure.Exception, Is.TypeOf<FormatException>());
+                Assert.Throws<FormatException>(() => ConsentFlow.WaitUntilCompleteAsync().GetAwaiter().GetResult());
+                Reset();
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
+                yield return null;
+                Assert.That(unobserved, Is.Zero);
+            } finally {
+                Cysharp.Threading.Tasks.UniTaskScheduler.UnobservedTaskException -= observe;
+            }
+        }
+
         [TestCase("!bad", false)]
         [TestCase("DBAB~", false)]
         [TestCase("!bad", true)]
-        public void InvalidGppFaultsBothLaunchTasksWithoutPublishingState(string gpp, bool storedDecision) {
+        public async System.Threading.Tasks.Task InvalidGppFailsBootWithoutPublishingState(string gpp, bool storedDecision) {
             platform.GppString = gpp;
             if (storedDecision) {
                 platform.RequestError = new ConsentException(ConsentErrorKind.Network, "Test UMP failure");
                 LogAssert.Expect(LogType.Error, new Regex("ConsentFlow: UMP failed.*going on with the decision stored"));
             }
-
-            var completed = ConsentFlow.WaitUntilCompleteAsync();
-            var result = ConsentFlow.PopResultAsync();
-            var changed = 0;
-            ConsentFlow.StateChanged += _ => changed++;
             LogAssert.Expect(LogType.Exception, new Regex("FormatException: GPP:"));
-            Run();
-            Assert.Throws<FormatException>(() => completed.GetAwaiter().GetResult());
-            Assert.Throws<FormatException>(() => result.GetAwaiter().GetResult());
+            var result = await ConsentSdk.Boot.ExecuteAsync(null, default);
+            Assert.That(result.Outcome, Is.EqualTo(RiseOn.Bootstrapper.BootOutcome.Failed));
+            Assert.That(result.Failure.Exception, Is.TypeOf<FormatException>());
             Assert.That(ConsentFlow.State, Is.Null);
-            Assert.That(changed, Is.Zero);
         }
 
         [TestCase("!bad")]
         [TestCase("DBAB~")]
-        public void InvalidGppInPrivacyOptionsKeepsLastValidState(string gpp) {
-            Run();
-            var state = ConsentFlow.WaitUntilCompleteAsync().GetAwaiter().GetResult();
-            Assert.That(ConsentFlow.PopResultAsync().GetAwaiter().GetResult(), Is.TypeOf<ConsentSucceeded>());
-            Assert.That(state.CanRequestAds, Is.True);
-            Assert.That(state.DoNotSell, Is.False);
-            var changed = 0;
-            ConsentFlow.StateChanged += _ => changed++;
+        public async System.Threading.Tasks.Task InvalidPrivacyOptionsKeepsLastValidState(string gpp) {
+            var result = await ConsentSdk.Boot.ExecuteAsync(null, default);
+            Assert.That(result.Outcome, Is.EqualTo(RiseOn.Bootstrapper.BootOutcome.Succeeded));
+            var state = await ConsentFlow.WaitUntilCompleteAsync();
             platform.GppString = gpp;
             Assert.Throws<FormatException>(() => ConsentFlow.ShowPrivacyOptionsAsync().GetAwaiter().GetResult());
             Assert.That(ConsentFlow.State, Is.EqualTo(state));
-            Assert.That(changed, Is.Zero);
         }
 
         [Test]
-        public void InvalidGppWhenCallerContinuesAlsoFaultsLaunchWaiters() {
+        public async System.Threading.Tasks.Task FreshFailureNeedsDecisionAndRetryCanSucceed() {
             platform.CanRequestAds = false;
-            platform.RequestError = new ConsentException(ConsentErrorKind.Network, "Test UMP failure");
-            LogAssert.Expect(LogType.Error, new Regex("ConsentFlow: UMP failed.*waiting for a retry or continue"));
-            Run();
-            var failed = (ConsentFailed) ConsentFlow.PopResultAsync().GetAwaiter().GetResult();
-            var completed = ConsentFlow.WaitUntilCompleteAsync();
-            platform.GppString = "!bad";
-            Assert.Throws<FormatException>(() => failed.ContinueAsync().GetAwaiter().GetResult());
-            Assert.Throws<FormatException>(() => completed.GetAwaiter().GetResult());
-            Assert.That(ConsentFlow.State, Is.Null);
+            platform.RequestError = new ConsentException(ConsentErrorKind.Network, "offline");
+            LogAssert.Expect(LogType.Error, new Regex("ConsentFlow: UMP failed.*waiting for a retry"));
+            var failed = await ConsentSdk.Boot.ExecuteAsync(null, default);
+            Assert.That(failed.Outcome, Is.EqualTo(RiseOn.Bootstrapper.BootOutcome.Failed));
+            Assert.That(failed.Failure.Actions, Is.EqualTo(new[] { RiseOn.Bootstrapper.BootAction.Retry }));
+            Assert.Throws<ConsentException>(() => ConsentFlow.WaitUntilCompleteAsync().GetAwaiter().GetResult());
+            platform.RequestError = null;
+            platform.CanRequestAds = true;
+            var retry = await ConsentSdk.Boot.RecoverAsync(RiseOn.Bootstrapper.BootAction.Retry, null, default);
+            Assert.That(retry.Outcome, Is.EqualTo(RiseOn.Bootstrapper.BootOutcome.Succeeded));
+        }
+
+        [Test]
+        public async System.Threading.Tasks.Task StoredDecisionReportsDegradedWithSource() {
+            platform.RequestError = new ConsentException(ConsentErrorKind.Network, "offline");
+            LogAssert.Expect(LogType.Error, new Regex("ConsentFlow: UMP failed.*going on with the decision stored"));
+            var result = await ConsentSdk.Boot.ExecuteAsync(null, default);
+            Assert.That(result.Outcome, Is.EqualTo(RiseOn.Bootstrapper.BootOutcome.Degraded));
+            Assert.That(result.Source, Does.Contain("stored decision"));
+            Assert.That(result.AllowsDependents, Is.True);
         }
 
         [TestCase(false)]
@@ -96,19 +158,12 @@ namespace RiseOn.Consent.Tests {
         }
 
         [Test]
-        public void MissingSupportedBootstrapFaultsBothLaunchTasks() {
+        public async System.Threading.Tasks.Task MissingSupportedBootstrapFailsBoot() {
             ConsentPlatform.Install(null);
-            var completed = ConsentFlow.WaitUntilCompleteAsync();
-            var result = ConsentFlow.PopResultAsync();
             LogAssert.Expect(LogType.Exception, new Regex("InvalidOperationException: ConsentFlow: no platform bootstrap installed"));
-            Run();
-            Assert.Throws<InvalidOperationException>(() => completed.GetAwaiter().GetResult());
-            Assert.Throws<InvalidOperationException>(() => result.GetAwaiter().GetResult());
+            var result = await ConsentSdk.Boot.ExecuteAsync(null, default);
+            Assert.That(result.Outcome, Is.EqualTo(RiseOn.Bootstrapper.BootOutcome.Failed));
             Assert.That(ConsentFlow.State, Is.Null);
-        }
-
-        private static void Run() {
-            typeof(ConsentFlow).GetMethod("Run", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, null);
         }
 
         private static void Reset() {

@@ -2,6 +2,7 @@
 using RiseOn.Utils;
 using Sirenix.OdinInspector;
 using UnityEngine;
+using RiseOn.Bootstrapper;
 
 namespace RiseOn.Consent {
     internal enum ConsentDebugGeography {
@@ -15,6 +16,21 @@ namespace RiseOn.Consent {
     /// The project's consent settings, edited in Project Settings > RiseOn > Consent and kept in a Resources asset: the flow reads it in the build, the build steps read the AdMob app ids and the tracking prompt.
     /// </summary>
     internal sealed class ConsentSettings : ScriptableObject {
+
+        private static ConsentSettings current;
+        internal static ConsentSettings Current => current ? current : current = Load();
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetCache() { current = null; }
+
+        [SerializeField, HideInInspector]
+        internal BootStepSettings boot = CreateBoot();
+        private static BootStepSettings CreateBoot() {
+            var result = new BootStepSettings { FailureTitle = "Privacy choices unavailable", FailureMessage = "We could not finish loading your privacy choices. Please check your connection and try again." };
+            result.Stages.Add(new("Request", "Reviewing privacy choices"));
+
+            return result;
+        }
+
         public const string ResourceName = "RiseOnConsentSettings";
 
         /// <summary>The privacy policy a project gets until it writes its own: RiseOn's, as the packs are RiseOn's.</summary>

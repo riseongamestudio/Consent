@@ -52,6 +52,8 @@ namespace RiseOn.Consent.Editor {
 
         /// <summary>The whole page for one settings asset.</summary>
         internal static void Draw(ConsentSettings settings) {
+            if (HelpBoxUtils.Draw("Consent starts through Bootstrapper and blocks gameplay by default. Configure its order, progress and recovery there.", MessageType.Info, new GUIContent("Configure startup"))) SettingsService.OpenProjectSettings("Project/RiseOn/Bootstrapper");
+
             DrawIssues();
 
             var root = tree.Begin(settings);
@@ -172,9 +174,27 @@ namespace RiseOn.Consent.Editor {
             return (label, Rect.MinMaxRect(Mathf.Min(label.xMax + Section.LabelGap, row.xMax), row.y, row.xMax, row.yMax));
         }
 
-        /// <summary>The project's settings asset, made with the defaults when it has none.</summary>
+        internal static void MoveSettings() {
+            var asset = SettingsAssetUtils.Find<ConsentSettings>(ConsentSettings.ResourceName);
+            if (!asset) return;
+            const string Folder = "Assets/RiseOn/Consent/Resources";
+            System.IO.Directory.CreateDirectory(Folder);
+            AssetDatabase.Refresh();
+            var error = AssetDatabase.MoveAsset(AssetDatabase.GetAssetPath(asset), Folder + "/" + ConsentSettings.ResourceName + ".asset");
+            if (!string.IsNullOrEmpty(error)) Debug.LogError(error);
+        }
+
+        /// <summary>Finds the project settings, creating defaults when a create action is invoked.</summary>
         internal static ConsentSettings LoadOrCreate() {
-            return SettingsAssetUtils.LoadOrCreate<ConsentSettings>(ConsentSettings.ResourceName);
+            var existing = SettingsAssetUtils.Find<ConsentSettings>(ConsentSettings.ResourceName);
+            if (existing) return existing;
+            const string Folder = "Assets/RiseOn/Consent/Resources";
+            System.IO.Directory.CreateDirectory(Folder);
+            AssetDatabase.Refresh();
+            var asset = ScriptableObject.CreateInstance<ConsentSettings>();
+            AssetDatabase.CreateAsset(asset, Folder + "/" + ConsentSettings.ResourceName + ".asset");
+            AssetDatabase.SaveAssetIfDirty(asset);
+            return asset;
         }
 
         /// <summary>For the build steps: the asset wherever the project keeps it, or the defaults.</summary>

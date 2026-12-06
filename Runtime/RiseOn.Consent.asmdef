@@ -3,7 +3,8 @@
     "rootNamespace": "RiseOn.Consent",
     "references": [
         "UniTask",
-        "RiseOn.Utils"
+        "RiseOn.Utils",
+        "RiseOn.Bootstrapper"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -4,7 +4,8 @@
     "references": [
         "RiseOn.Consent",
         "RiseOn.Utils.Editor",
-        "UnityEngine.UI"
+        "UnityEngine.UI",
+        "RiseOn.Bootstrapper"
     ],
     "includePlatforms": [
         "Editor"

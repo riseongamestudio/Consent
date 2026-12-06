@@ -6,6 +6,19 @@ Mọi thay đổi đáng kể của `com.riseon.consent` được ghi ở đây.
 
 ## [Unreleased]
 
+### Version đề xuất: 5.0.0 (major)
+
+- Dev cấu hình Error title / Error message trong Bootstrapper cho lỗi Consent; báo cáo vẫn giữ lỗi SDK. Dev mở shared App ID field không tạo asset; khi thiếu settings, nút Open Consent dẫn tới trang có Create settings.
+- Dev nhận lỗi GPP qua Boot và waiter của attempt; Consent không phát thêm exception từ completion không được await.
+- Dev tích hợp dùng `ConsentSdk.Boot` qua Bootstrapper; step mặc định bật, chặn gameplay và báo outcome theo contract BootResult.
+- Dev bỏ lời gọi PopResultAsync và các callback Retry/Continue của result; dev xử lý recovery qua Bootstrapper và lấy task WhenReady mới sau Retry.
+- Dev cài Bootstrapper tối thiểu 3.0.0 và Utils tối thiểu 5.1.1; dev gọi API trước Boot nhận lỗi rõ thay vì chờ ngầm.
+- Dev tạo settings tại `Assets/RiseOn/Consent/Resources/`; dev chuyển asset cũ từ `Assets/RiseOn/Resources/` bằng Project window, giữ `.meta`, trước khi build mobile.
+- Dev dùng Utils Pause tối thiểu 1.0.2; tác giả adapter khai Requires(ConsentSdk.Boot) thay RegisterPreRequestGate. Dev giữ prerequisite của adapter trong chính step adapter.
+- Dev thấy Degraded có nguồn khi UMP dùng quyết định đã lưu; khi chưa có quyết định, người chơi chỉ Retry. Desktop/WebGL nhận NotApplicable với state cấm ads/tracking và một lỗi lúc Boot.
+- Dev sửa settings để lưu ngay với Undo; dev không cần Apply hay Discard trên trang Consent.
+
+
 ## [4.0.1] - 2026-12-05
 
 ### Sửa
