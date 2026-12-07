@@ -27,7 +27,7 @@ Dev bấm **Create settings** để tạo asset; mở trang chỉ đọc trạng
 | `com.unity.modules.androidjni` | 1.0.0 | Package Manager tự lấy từ Unity Registry | Dev gọi bridge Android |
 | `com.unity.ugui` | 2.0.0 | Package Manager tự lấy từ Unity Registry | Dev kiểm prefab có EventSystem |
 | `com.unity.modules.uielements` | 1.0.0 | Package Manager tự lấy từ Unity Registry | Dev chạy dialog UI Toolkit |
-| `com.riseon.bootstrapper` | 3.0.0 | Package Manager tự lấy từ registry RiseOn | Dev điều phối Boot và recovery |
+| `com.riseon.bootstrapper` | 3.0.1 | Package Manager tự lấy từ registry RiseOn | Dev điều phối Boot và recovery |
 
 ## Cài đặt
 

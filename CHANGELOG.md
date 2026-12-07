@@ -6,6 +6,10 @@ Mọi thay đổi đáng kể của `com.riseon.consent` được ghi ở đây.
 
 ## [Unreleased]
 
+### Thay đổi
+
+- Dev cài Bootstrapper tối thiểu 3.0.1 từ registry RiseOn để dùng prefab loading hợp lệ khi import project mới.
+
 ## [5.0.0] - 2026-12-06
 
 - Dev cấu hình Error title / Error message trong Bootstrapper cho lỗi Consent; báo cáo vẫn giữ lỗi SDK. Dev mở shared App ID field không tạo asset; khi thiếu settings, nút Open Consent dẫn tới trang có Create settings.
