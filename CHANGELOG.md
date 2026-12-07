@@ -6,6 +6,8 @@ Mọi thay đổi đáng kể của `com.riseon.consent` được ghi ở đây.
 
 ## [Unreleased]
 
+## [5.0.1] - 2026-12-07
+
 ### Thay đổi
 
 - Dev cài Bootstrapper tối thiểu 3.0.1 từ registry RiseOn để dùng prefab loading hợp lệ khi import project mới.

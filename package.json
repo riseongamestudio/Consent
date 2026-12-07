@@ -1,10 +1,10 @@
 {
   "name": "com.riseon.consent",
-  "version": "5.0.0",
+  "version": "5.0.1",
   "displayName": "RiseOn Consent",
   "description": "Consent through ConsentSdk.Boot: UMP, privacy notice and iOS tracking decisions",
   "unity": "6000.3",
-  "documentationUrl": "https://github.com/riseongamestudio/Consent/blob/v5.0.0/README.md",
+  "documentationUrl": "https://github.com/riseongamestudio/Consent/blob/v5.0.1/README.md",
   "author": {
     "name": "RiseOn"
   },
