@@ -13,8 +13,12 @@ namespace RiseOn.Consent {
     internal enum ConsentBootStage { Request }
 
     internal sealed class ConsentBootStep : BootStep {
-        public override BootStepSettings Settings => ConsentSettings.Current.boot;
-        public override UnityEngine.Object SettingsOwner => ConsentSettings.Current;
+        public override BootStepSettings CreateDefaults() {
+            var result = new BootStepSettings { FailureTitle = "Privacy choices unavailable", FailureMessage = "We could not finish loading your privacy choices. Please check your connection and try again." };
+            result.Stages.Add(new("Request", "Reviewing privacy choices"));
+
+            return result;
+        }
         public override string Name => "Consent";
         public override bool CanRetry => true;
         public override void Declare(BootDeclaration declaration) {
@@ -42,7 +46,7 @@ namespace RiseOn.Consent {
             return await ExecuteAsync(context, token);
         }
         private BootResult Failure(Exception error) {
-            return BootResult.Failed(new BootFailure("RiseOn.Consent", error is ConsentException consent ? consent.Kind.ToString() : error.GetType().Name, "Request", Settings.FailureTitle, Settings.FailureMessage,
+            return BootResult.Failed(new BootFailure("RiseOn.Consent", error is ConsentException consent ? consent.Kind.ToString() : error.GetType().Name, "Request", CreateDefaults().FailureTitle, CreateDefaults().FailureMessage,
                 new[] { BootAction.Retry }, exception: error));
         }
     }

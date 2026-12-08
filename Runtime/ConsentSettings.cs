@@ -22,14 +22,7 @@ namespace RiseOn.Consent {
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetCache() { current = null; }
 
-        [SerializeField, HideInInspector]
-        internal BootStepSettings boot = CreateBoot();
-        private static BootStepSettings CreateBoot() {
-            var result = new BootStepSettings { FailureTitle = "Privacy choices unavailable", FailureMessage = "We could not finish loading your privacy choices. Please check your connection and try again." };
-            result.Stages.Add(new("Request", "Reviewing privacy choices"));
 
-            return result;
-        }
 
         public const string ResourceName = "RiseOnConsentSettings";
 
