@@ -6,6 +6,10 @@ Mọi thay đổi đáng kể của `com.riseon.consent` được ghi ở đây.
 
 ## [Unreleased]
 
+## [6.0.1] - 2026-12-09
+
+- Dev dùng giả lập Editor có theme phủ toàn bộ thanh cuộn, checkbox và các trạng thái tương tác trong dialog.
+
 ## [6.0.0] - 2026-12-08
 
 

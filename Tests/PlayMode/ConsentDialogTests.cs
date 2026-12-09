@@ -12,6 +12,7 @@ using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
 
 namespace RiseOn.Consent.Tests {
+    [PrebuildSetup("RiseOn.Bootstrapper.Testing.BootTestSetup")]
     internal sealed class ConsentDialogTests {
         private static void Submit(Button button) {
             button.Focus();

@@ -21,7 +21,7 @@ Dev bấm **Create settings** để tạo asset; mở trang chỉ đọc trạng
 | Unity | 6000.3 | Dev cài qua Unity Hub | Dev mở và build project |
 | Odin Inspector | Bản hỗ trợ Unity 6000.3 | Dev cài từ Asset Store | Dev dùng trang settings; thiếu Odin chỉ assembly Requirements báo lỗi |
 | `com.cysharp.unitask` | 2.5.11 | Package Manager tự lấy từ OpenUPM | Dev await API runtime của pack |
-| `com.riseon.utils` | 6.0.0 | Package Manager tự lấy từ registry RiseOn | Dev dùng controls và refactor trong Editor |
+| `com.riseon.utils` | 6.1.0 | Package Manager tự lấy từ registry RiseOn | Dev dùng controls và refactor trong Editor |
 | `com.riseon.utils.pause` | 1.0.2 | Package Manager tự lấy từ registry RiseOn | Dev giữ pause khi consent đang hỏi người chơi |
 | `com.google.external-dependency-manager` | 1.2.189 | Package Manager tự lấy từ OpenUPM | Dev resolve thư viện UMP native |
 | `com.unity.modules.androidjni` | 1.0.0 | Package Manager tự lấy từ Unity Registry | Dev gọi bridge Android |
@@ -41,7 +41,7 @@ Dev dùng scope rộng; scope `com.google.firebase` cụ thể hơn sẽ đượ
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.google", "com.annulusgames"] }
   ],
-  "dependencies": { "com.riseon.consent": "6.0.0" }
+  "dependencies": { "com.riseon.consent": "6.0.1" }
 }
 ```
 <!-- /riseon:self-install -->

@@ -2,6 +2,7 @@
     "name": "RiseOn.Consent.Tests.PlayMode",
     "references": [
         "RiseOn.Consent",
+        "RiseOn.Utils",
         "RiseOn.Utils.Pause",
         "UniTask",
         "UnityEngine.UI",

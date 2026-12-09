@@ -37,9 +37,7 @@
 .card Toggle > .unity-toggle__input { min-width: 24px; flex-grow: 0; flex-shrink: 0; }
 .card .details { height: 0; min-height: 0; margin: 0; padding: 0; opacity: 0; overflow: hidden; flex-shrink: 0; }
 .preferred { -unity-font-style: bold; }
-.riseon-light .card { background-color: rgb(250, 250, 250); color: rgb(25, 25, 25); }
-.riseon-dark .card { background-color: rgb(43, 43, 46); color: rgb(238, 238, 240); }
-.riseon-light Button { background-color: rgb(235, 241, 252); color: rgb(26, 86, 177); border-color: rgb(140, 160, 190); }
-.riseon-dark Button { background-color: rgb(51, 64, 83); color: rgb(170, 205, 255); border-color: rgb(100, 125, 155); }
+.riseon-light .card { background-color: rgb(250, 250, 250); }
+.riseon-dark .card { background-color: rgb(43, 43, 46); }
 .card Button:hover { border-color: rgb(70, 140, 235); }
 .card Button:focus { border-width: 2px; border-color: rgb(70, 140, 235); }

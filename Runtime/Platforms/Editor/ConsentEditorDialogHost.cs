@@ -98,6 +98,7 @@ namespace RiseOn.Consent.Platforms.Editor {
             var current = ConsentTheme.IsDark;
             if (dark == current) return;
             dark = current;
+            RiseOn.Utils.UIToolkitTheme.Apply(overlay, current);
             overlay.EnableInClassList("riseon-dark", current);
             overlay.EnableInClassList("riseon-light", !current);
         }

@@ -1,20 +1,21 @@
 {
-    "name": "RiseOn.Consent.Platforms.Editor",
-    "rootNamespace": "RiseOn.Consent.Platforms.Editor",
-    "references": [
-        "RiseOn.Consent",
-        "RiseOn.Utils.Pause"
-    ],
-    "includePlatforms": [],
-    "excludePlatforms": [],
-    "allowUnsafeCode": false,
-    "overrideReferences": false,
-    "precompiledReferences": [],
-    "autoReferenced": false,
-    "defineConstraints": [
-        "UNITY_EDITOR",
-        "ODIN_INSPECTOR"
-    ],
-    "versionDefines": [],
-    "noEngineReferences": false
+  "name": "RiseOn.Consent.Platforms.Editor",
+  "rootNamespace": "RiseOn.Consent.Platforms.Editor",
+  "references": [
+    "RiseOn.Consent",
+    "RiseOn.Utils.Pause",
+    "RiseOn.Utils"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "UNITY_EDITOR",
+    "ODIN_INSPECTOR"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
 }

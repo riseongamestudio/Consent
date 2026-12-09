@@ -11,6 +11,7 @@ using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
 
 namespace RiseOn.Consent.Tests {
+    [PrebuildSetup("RiseOn.Bootstrapper.Testing.BootTestSetup")]
     internal sealed class ConsentPauseTests {
         private float timeScale;
         private bool audioPaused;
