@@ -1,38 +1,43 @@
 # RiseOn Consent
 
-Dev cấu hình pack tại **Project Settings > RiseOn > Consent** và cấu hình bước khởi động tại **RiseOn > Bootstrapper**.
-Dev bấm **Create settings** để tạo asset; mở trang chỉ đọc trạng thái, không tạo asset.
+Configure privacy choices in **Project Settings > RiseOn > Consent**. Opening the page reads existing assets; use **Create settings** to create them. The **Bootstrap** foldout at the top opens startup configuration with **Open Bootstrap**.
 
-## Mục lục
+## Contents
 
-- [Yêu cầu](#yêu-cầu)
-- [Cài đặt](#cài-đặt)
-- [Tổng quan](#tổng-quan)
-- [Hướng dẫn nhanh](#hướng-dẫn-nhanh)
-- [Cài đặt của project](#cài-đặt-của-project)
-- [Thành phần](#thành-phần)
-- [Lịch sử thay đổi](#lịch-sử-thay-đổi)
-- [Giấy phép](#giấy-phép)
+- [Requirements](#requirements)
+- [Installation](#installation)
+- [Overview](#overview)
+- [Quick start](#quick-start)
+- [When UMP fails](#when-ump-fails)
+- [Other platforms](#other-platforms)
+- [Project settings](#project-settings)
+- [Try form](#try-form)
+- [Components](#components)
+- [Platform notes](#platform-notes)
+- [Change log](#change-log)
+- [Startup profile](#startup-profile)
+- [License](#license)
 
-## Yêu cầu
+## Requirements
 
-| Phụ thuộc | Version tối thiểu | Cách có | Dev dùng cho |
+| Dependency | Minimum version | Installation | Purpose |
 |---|---|---|---|
-| Unity | 6000.3 | Dev cài qua Unity Hub | Dev mở và build project |
-| Odin Inspector | Bản hỗ trợ Unity 6000.3 | Dev cài từ Asset Store | Dev dùng trang settings; thiếu Odin chỉ assembly Requirements báo lỗi |
-| `com.cysharp.unitask` | 2.5.11 | Package Manager tự lấy từ OpenUPM | Dev await API runtime của pack |
-| `com.riseon.utils` | 6.1.0 | Package Manager tự lấy từ registry RiseOn | Dev dùng controls và refactor trong Editor |
-| `com.riseon.utils.pause` | 1.0.2 | Package Manager tự lấy từ registry RiseOn | Dev giữ pause khi consent đang hỏi người chơi |
-| `com.google.external-dependency-manager` | 1.2.189 | Package Manager tự lấy từ OpenUPM | Dev resolve thư viện UMP native |
-| `com.unity.modules.androidjni` | 1.0.0 | Package Manager tự lấy từ Unity Registry | Dev gọi bridge Android |
-| `com.unity.ugui` | 2.0.0 | Package Manager tự lấy từ Unity Registry | Dev kiểm prefab có EventSystem |
-| `com.unity.modules.uielements` | 1.0.0 | Package Manager tự lấy từ Unity Registry | Dev chạy dialog UI Toolkit |
-| `com.riseon.bootstrapper` | 4.0.0 | Package Manager tự lấy từ registry RiseOn | Dev điều phối Boot và recovery |
+| Unity | 6000.3 | Unity Hub | Editor and player builds |
+| Odin Inspector | A release supporting Unity 6000.3 | Install the licensed Asset Store package first | Settings controls; a missing installation produces the Requirements assembly error |
+| `com.cysharp.unitask` | 2.5.11 | OpenUPM | Awaitable runtime API |
+| `com.riseon.core` | 7.0.0 | RiseOn registry | Shared settings controls and editor infrastructure |
+| `com.riseon.core.pause` | 2.0.0 | RiseOn registry | Pause while the player reviews consent |
+| `com.riseon.bootstrap` | 5.0.0 | RiseOn registry | Startup order, progress and recovery |
+| `com.google.external-dependency-manager` | 1.2.189 | OpenUPM | Resolve native UMP libraries |
+| `com.unity.modules.androidjni` | 1.0.0 | Unity registry | Android bridge |
+| `com.unity.ugui` | 2.0.0 | Unity registry | Validate notice prefabs for EventSystem components |
+| `com.unity.modules.uielements` | 1.0.0 | Unity registry | UI Toolkit notice and Editor simulation |
 
-## Cài đặt
+The native resolver declaration selects Android `com.google.android.ump:user-messaging-platform:4.0.0` and iOS `GoogleUserMessagingPlatform ~> 3.1`. The Android library compiles against SDK 34 with minimum SDK 24 and Java 8 compatibility. Its `compileOnly` UMP dependency must stay aligned with the resolver XML; EDM supplies the packaged library.
 
-Dev cài Odin trước, rồi thêm các registry còn thiếu vào `Packages/manifest.json`.
-Dev dùng scope rộng; scope `com.google.firebase` cụ thể hơn sẽ được ưu tiên so với `com.google`.
+## Installation
+
+Install licensed Odin Inspector, then add any missing scoped registries to `Packages/manifest.json`. A more specific existing scope such as `com.google.firebase` takes precedence over `com.google`.
 
 <!-- riseon:self-install -->
 ```json
@@ -41,32 +46,25 @@ Dev dùng scope rộng; scope `com.google.firebase` cụ thể hơn sẽ đượ
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.google", "com.annulusgames"] }
   ],
-  "dependencies": { "com.riseon.consent": "6.0.1" }
+  "dependencies": { "com.riseon.consent": "7.0.0" }
 }
 ```
 <!-- /riseon:self-install -->
 
-Dev dùng source local bằng `"com.riseon.consent": "file:D:/path/to/Consent"`.
-Dev cài qua Git URL vẫn khai đủ registry để Package Manager resolve dependency:
+For local development, use `"com.riseon.consent": "file:D:/path/to/Consent"`. A Git installation from `https://github.com/riseongamestudio/Consent.git` still needs the registries for its declared dependencies. Resolve native libraries through EDM before building Android or the generated iOS project.
 
-```text
-https://github.com/riseongamestudio/Consent.git
-```
+## Overview
 
-## Tổng quan
+Bootstrap discovers `ConsentSdk.Boot`; its default settings block gameplay until consent completes. Ad and analytics adapters declare `Requires(ConsentSdk.Boot)` before reading the decision. Configure the actual GDPR and US-state messages in AdMob's Privacy & messaging console.
 
-Dev để `ConsentSdk.Boot` được catalog Bootstrapper phát hiện; step mặc định bật và chặn gameplay.
-Tác giả adapter khai `Requires(ConsentSdk.Boot)` trước khi dùng quyết định consent.
-Dev cấu hình UMP trong AdMob > Privacy & messaging; form GDPR và US-state thuộc UMP.
-Người chơi ngoài vùng GDPR đọc notice ở lần đầu, rồi trên iOS trả lời ATT nếu trạng thái còn NotDetermined và game không dành cho trẻ em.
-Dev dùng notice mặc định native trên Android/iOS; Editor dùng UI Toolkit theo skin, không cần EventSystem.
+Outside GDPR regions, players see the privacy notice on first use. On iOS, the flow then requests ATT only when its status is NotDetermined and the game is not child directed. Android and iOS use native notices by default; the Editor uses a themed UI Toolkit simulation without creating an EventSystem. Refusing tracking is a valid completed decision.
 
-## Hướng dẫn nhanh
+## Quick start
 
-Dev kiểm outcome trước khi đọc state; task Boot trả outcome của attempt hiện tại, sau Retry dev lấy lại task mới.
+Check the boot outcome before reading consent state. Retry creates a new attempt, so obtain its new readiness task.
 
 ```csharp
-using RiseOn.Bootstrapper;
+using RiseOn.Bootstrap;
 using RiseOn.Consent;
 
 var result = await ConsentSdk.Boot.WhenReady();
@@ -76,69 +74,65 @@ if (result.Outcome is BootOutcome.Succeeded or BootOutcome.Degraded) {
 }
 ```
 
-Dev gọi `ShowPrivacyOptionsAsync()` cho nút đổi lựa chọn và `OpenPrivacyPolicy()` cho nút mở chính sách.
-Dev đăng ký `StateChanged` để cập nhật lựa chọn mới; `State` là null khi chưa hoàn thành.
-Dev gọi `WaitUntilCompleteAsync()` trước Boot nhận InvalidOperationException; attempt lỗi truyền exception ngay cho bên đang chờ.
+Use `ConsentFlow.ShowPrivacyOptionsAsync()` for a privacy choices button and `ConsentFlow.OpenPrivacyPolicy()` for the policy link. Subscribe to `StateChanged` to update ad and analytics policy after a changed decision. `State` is null until completion. Calling `WaitUntilCompleteAsync()` before boot throws `InvalidOperationException`; a failed attempt forwards its error to waiting callers.
 
-## Khi UMP lỗi
+Only one privacy options form may be open per attempt. An overlapping request throws `InvalidOperationException`. Reset, restart or cancellation supersedes the old attempt; its eventual callback cannot publish state or release the new attempt's form lock. Superseded requests throw `OperationCanceledException`. Duplicate callbacks are absorbed, and a completed or failed request releases its own form lock for a later retry.
 
-| Outcome | Dev xử lý |
+## When UMP fails
+
+| Outcome | Consumer behavior |
 |---|---|
-| Succeeded | Dev dùng quyết định mới, kể cả người chơi từ chối tracking |
-| Degraded | Dev kiểm Source: UMP lỗi nhưng quyết định lưu từ lần mở trước vẫn hợp lệ |
-| Failed | Dev đọc Failure.Domain/Code/Phase/Exception trong report và sửa cấu hình hoặc cho người chơi Retry qua Bootstrapper |
-| NotApplicable | Dev giữ trạng thái cấm ads/tracking và opt-out bán dữ liệu trên desktop/WebGL |
-| Skipped | Dev thấy lý do từ Bootstrapper khi tắt step; không coi Consent là ready |
+| Succeeded | Use the current decision, including a refusal |
+| Degraded | Inspect the error and the valid decision retained from a previous UMP request |
+| Failed | Inspect Failure.Domain/Code/Phase/Exception; fix configuration or offer Retry through Bootstrap |
+| NotApplicable | Keep the unsupported-platform deny policy; do not treat it as consent to ads or tracking |
+| Skipped | Read Bootstrap's reason; a disabled step is not a ready consent decision |
 
-Dev dùng Retry khi UMP chưa có quyết định; step không cung cấp Continue hoặc Skip để vượt qua quyết định bắt buộc.
-Dev sửa AdMob app ID/message khi Failure.Code là Misconfiguration; Network và Internal vẫn giữ lỗi thật trong report.
-Dev sửa dữ liệu GPP nếu Failure.Exception là FormatException; state chưa được công bố.
-Dev mở privacy options gặp GPP sai nhận FormatException và giữ state hợp lệ trước đó.
+Consent offers Retry when no decision is available; it does not offer Continue or Skip to bypass the required decision. Misconfiguration errors require checking the AdMob app ID and published message. Network and Internal errors retain their cause. Malformed GPP throws `FormatException`; during privacy options it preserves the previous valid state.
 
-## Nền tảng khác
+## Other platforms
 
-Dev build desktop/WebGL không bị validator mobile chặn và không cần app ID mobile.
-Dev chạy Boot trên player đó nhận NotApplicable kèm lý do và đúng một log lỗi Consent; pack không gọi UMP, ATT hoặc notice native.
-Dev dùng `ConsentFlow.State` sau outcome này để đọc state không cho phép ads/tracking, không có privacy options.
+Desktop and WebGL builds do not require mobile app IDs and are not blocked by the mobile validator. Boot returns NotApplicable with a reason and logs an unsupported-platform error. It calls no UMP, ATT or native notice. The resulting state denies ads and tracking, opts out of sale, and exposes no privacy options.
 
-## Cài đặt của project
+## Project settings
 
-Dev bấm Create settings để lưu `Assets/RiseOn/Consent/Resources/RiseOnConsentSettings.asset`.
-Dev sửa các field trên trang để lưu ngay với Undo; trang không có thay đổi chờ Apply nên rời trang không cần hỏi.
-Dev bấm Configure startup để sửa Enabled, Background, progress và recovery tại Bootstrapper; mặc định Consent chặn gameplay.
-Dev điền AdMob app ID Android/iOS, URL chính sách và câu tracking iOS; bật Test chỉ để dùng app ID mẫu của Google khi thử.
-Dev dùng các nút sửa ở đầu trang để đồng bộ app ID với SDK quảng cáo; validator không tự đồng bộ.
-Dev tắt Consent Flow riêng của AppLovin MAX và xóa tracking prompt riêng của Google Mobile Ads để tránh hỏi trùng; trang báo nút sửa.
-Dev bật Child directed cho game trẻ em; pack không hỏi ATT và không cho plugin khác ghi tracking prompt vào Info.plist.
+**Create settings** creates `Assets/RiseOn/Consent/Resources/RiseOnConsentSettings.asset`. Edits save immediately with Undo; there is no pending Apply transaction. Use the Bootstrap foldout at the top of the Consent page to configure startup separately.
 
-## Thử form
+Enter each platform's AdMob app ID, the privacy policy URL and the iOS tracking prompt. **Test** selects Google's sample app ID and must be reviewed before a store build. The explicit edit buttons synchronize app IDs with installed ad SDKs; collecting diagnostics does not synchronize settings. Disable AppLovin MAX's separate consent flow and remove Google Mobile Ads' separate tracking prompt to avoid duplicate questions. **Child directed** prevents ATT and prevents other plugins from leaving a tracking prompt in Info.plist.
 
-Dev mở Testing the form, chọn Region và Editor failure, rồi vào Play để chạy đúng ConsentSdk.Boot.
-Dev dùng Reset để xóa lựa chọn mô phỏng/notice trên máy này và thử lần mở đầu; test device IDs chỉ áp dụng Development Build.
-Dev thử EEA, RegulatedUSState và Other; người chơi từ chối vẫn là quyết định hợp lệ.
-Dev chọn Notice appearance > View prefab nếu cần notice riêng kế thừa ConsentNoticeView với UIDocument và PanelSettings.
-Dev để View prefab trống để dùng dialog native trên thiết bị; setting chỉ thay notice, không thay UMP hoặc ATT.
-Dev giữ sorting order mặc định 31000 cho mô phỏng/notice hoặc chỉnh trong settings; pack không tạo EventSystem.
+## Try form
 
-## Thành phần
+Expand **Testing the form**, choose **Region** and **Editor failure**, then enter Play Mode and start `ConsentSdk.Boot`. **Reset** clears this device's simulation and notice choice. Test device IDs affect Development Builds only. Exercise EEA, RegulatedUSState and Other, including refusal and failure recovery.
 
-| API | Dev dùng cho |
+Under **Notice appearance**, **View Custom** accepts a prefab root with an enabled `ConsentNoticeView`, `UIDocument` and `PanelSettings`. Leave it empty for native device notices. It changes the notice only; UMP and ATT retain platform UI. The default sorting order is 31000. The prefab must not contain an EventSystem.
+
+## Components
+
+| API | Purpose |
 |---|---|
-| ConsentSdk.Boot | Dev await outcome hoặc tác giả pack khai Requires |
-| ConsentFlow | Dev đọc State, await attempt, mở privacy options/chính sách và nghe StateChanged |
-| ConsentState | Dev đọc CanRequestAds, HasUserConsent, TrackingStatus, DoNotSell, ChildDirected và PrivacyOptionsRequired |
-| ConsentNoticeView | Dev làm prefab notice UI Toolkit tùy biến |
+| `ConsentSdk.Boot` | Read readiness or declare an adapter prerequisite |
+| `ConsentFlow` | Await the attempt, read State, open privacy options or policy, observe StateChanged |
+| `ConsentState` | Read CanRequestAds, HasUserConsent, TrackingStatus, DoNotSell, ChildDirected and PrivacyOptionsRequired |
+| `ConsentNoticeView` | Implement a custom UI Toolkit notice prefab |
 
-## Lịch sử thay đổi
+The shared AI issue provider exposes read-only Consent setup diagnostics with stable identities. It uses the existing build conditions and does not execute fixes, request consent or initialize an ad SDK.
 
-Dev nâng cấp xem [CHANGELOG.md](CHANGELOG.md) và thực hiện các bước trong mục Unreleased.
+## Platform notes
 
-## Profile khởi động
+Android builds write `com.google.android.gms.ads.APPLICATION_ID` after checking the generated project's manifests for conflicting IDs. iOS builds own `GADApplicationIdentifier` and `NSUserTrackingUsageDescription`, reject conflicting plugin values, and weak-link `AppTrackingTransparency.framework`. Child-directed builds remove the tracking prompt. Consent does not replace the vendor UMP forms.
 
-Dev cấu hình bật/tắt, chặn/nền, predecessor, weight, text, action lỗi và ngưỡng chậm trong **Project Settings > RiseOn > Bootstrapper**, theo từng profile. Pack chỉ khai `CreateDefaults()` và dependency bắt buộc; settings nghiệp vụ vẫn thuộc pack này.
+The current new-wave preparation has not verified native consent or ATT on an iOS device. No iOS-device acceptance is claimed. Native vendor delivery, actual forms, device lifecycle and rendered UI require their separate release checks; offline compilation does not establish those behaviors.
 
-Auto mặc định kích hoạt boot một lần từ scene đầu tiên (scene chưa gán dùng Default). Dev muốn kích hoạt chủ động tắt Auto và gọi `BootSdk.Start(BootProfiles.Gameplay)` sau khi Apply profile keys; hàm trả ngay cùng `BootRun` khi gọi lại cùng profile. Dev `await BootSdk.Completed` để chờ bước chặn hoặc gọi `WhenReady()` trên BootStep tương ứng của pack để đọc kết quả bước. Chờ trước kích hoạt hoặc bước bị tắt báo lỗi rõ; profile khác sau kích hoạt bị từ chối. Dev đọc Snapshot/Report để xem cả bước nền.
+## Change log
 
-## Giấy phép
+See [CHANGELOG.md](CHANGELOG.md) and follow the migration in the 7.0.0 entry.
 
-Dev phân phối xem giấy phép MIT trong [LICENSE.md](LICENSE.md).
+## Startup profile
+
+Configure Enabled, Background, predecessors, weights, text, recovery and slow thresholds per profile in **Project Settings > RiseOn > Bootstrap**. Consent declares defaults and its stages; its business settings remain on the Consent page.
+
+Bootstrap's Auto mode starts once from the first scene; unassigned scenes use Default. For explicit startup, disable Auto, apply profile keys and call `BootstrapSdk.Start(BootProfiles.Gameplay)`. Repeating Start for the active profile returns the same BootRun. Await `BootstrapSdk.Completed` for blocking steps or a pack's `WhenReady()` for that step's outcome. Waiting before activation or on a disabled step fails explicitly. Another profile cannot replace an active run; use Snapshot/Report to inspect background steps.
+
+## License
+
+See the MIT license in [LICENSE.md](LICENSE.md).

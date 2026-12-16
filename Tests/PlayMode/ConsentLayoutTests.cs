@@ -8,7 +8,7 @@ using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
 
 namespace RiseOn.Consent.Tests {
-    [PrebuildSetup("RiseOn.Bootstrapper.Testing.BootTestSetup")]
+    [PrebuildSetup("RiseOn.Bootstrap.Testing.BootTestSetup")]
     internal sealed class ConsentLayoutTests {
         [UnityTearDown]
         public IEnumerator Cleanup() {
@@ -86,7 +86,7 @@ namespace RiseOn.Consent.Tests {
                 host.Card.Add(popup);
                 host.Card.Add(foldout);
                 foreach (var dark in new[] { false, true }) {
-                    RiseOn.Utils.UIToolkitTheme.Apply(root, dark);
+                    RiseOn.Core.UIToolkitTheme.Apply(root, dark);
                     root.EnableInClassList("riseon-dark", dark);
                     root.EnableInClassList("riseon-light", !dark);
                     foreach (var selected in new[] { false, true }) {
@@ -153,7 +153,7 @@ namespace RiseOn.Consent.Tests {
                 var button = new Button { text = "Other focus" };
                 host.Card.Add(choice);
                 host.Card.Add(button);
-                RiseOn.Utils.UIToolkitTheme.Apply(root, true);
+                RiseOn.Core.UIToolkitTheme.Apply(root, true);
                 yield return new WaitForSecondsRealtime(0.1f);
                 button.Focus();
                 Assert.That(root.panel.focusController.focusedElement, Is.SameAs(button));
@@ -195,9 +195,9 @@ namespace RiseOn.Consent.Tests {
                 foreach (var dark in new[] { false, true }) {
                     root.EnableInClassList("riseon-dark", dark);
                     root.EnableInClassList("riseon-light", !dark);
-                    RiseOn.Utils.UIToolkitTheme.Apply(root, dark);
-                    RiseOn.Utils.UIToolkitTheme.Apply(root, dark);
-                    RiseOn.Utils.UIToolkitTheme.Apply(sibling, !dark);
+                    RiseOn.Core.UIToolkitTheme.Apply(root, dark);
+                    RiseOn.Core.UIToolkitTheme.Apply(root, dark);
+                    RiseOn.Core.UIToolkitTheme.Apply(sibling, !dark);
                     yield return new WaitForSecondsRealtime(0.1f);
                     choice.Focus();
                     Submit(choice);
@@ -213,7 +213,7 @@ namespace RiseOn.Consent.Tests {
                     CheckMenu(menu, dark, true);
                     var output = System.Environment.GetEnvironmentVariable("G_SWEEP_SHOTS");
                     if (!string.IsNullOrEmpty(output)) Capture(target, output, $"popup-{dark}.png");
-                    RiseOn.Utils.UIToolkitTheme.Apply(root, !dark);
+                    RiseOn.Core.UIToolkitTheme.Apply(root, !dark);
                     yield return null;
                     CheckMenu(menu, !dark, true);
                     using (var cancel = NavigationCancelEvent.GetPooled()) inner.SendEvent(cancel);

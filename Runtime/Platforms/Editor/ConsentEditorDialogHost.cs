@@ -1,5 +1,5 @@
 ﻿using System;
-using RiseOn.Utils.Pause;
+using RiseOn.Core.Pause;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -98,7 +98,7 @@ namespace RiseOn.Consent.Platforms.Editor {
             var current = ConsentTheme.IsDark;
             if (dark == current) return;
             dark = current;
-            RiseOn.Utils.UIToolkitTheme.Apply(overlay, current);
+            RiseOn.Core.UIToolkitTheme.Apply(overlay, current);
             overlay.EnableInClassList("riseon-dark", current);
             overlay.EnableInClassList("riseon-light", !current);
         }

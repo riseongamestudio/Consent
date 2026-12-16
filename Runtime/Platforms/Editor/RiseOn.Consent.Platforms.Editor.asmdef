@@ -3,8 +3,8 @@
   "rootNamespace": "RiseOn.Consent.Platforms.Editor",
   "references": [
     "RiseOn.Consent",
-    "RiseOn.Utils.Pause",
-    "RiseOn.Utils"
+    "RiseOn.Core.Pause",
+    "RiseOn.Core"
   ],
   "includePlatforms": [],
   "excludePlatforms": [],

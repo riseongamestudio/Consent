@@ -1,230 +1,219 @@
-# Lịch sử thay đổi
+# Change log
 
-Mọi thay đổi đáng kể của `com.riseon.consent` được ghi ở đây. Định dạng theo
-[Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), đánh số theo
-[Semantic Versioning](https://semver.org/lang/vi/).
+Any significant changes to `com.riseon.consent` are noted here. Formatted according to [Keep a Changelog ](https://keepachangelog.com/en/1.1.0/) , numbered according to [Semantic Versioning ](https://semver.org/) .
 
 ## [Unreleased]
 
+## [7.0.0] - 2026-12-17
+
+### Changed
+
+- Migration for `com.riseon.consent@7.0.0`: the package ID remains `com.riseon.consent`. Use namespace `RiseOn.Consent` and `ConsentSdk`. Update assembly references and singular RiseOn settings/resource paths together. No compatibility aliases are provided.
+- The Consent page places startup configuration in the Bootstrap foldout at the top of the page; its navigation exits the current GUI event, and the notice prefab field is labeled View Custom.
+
+### Fixed
+
+- Privacy options are single-flight per attempt. Superseded or canceled callbacks cannot publish stale choices or unlock a newer form; duplicate callbacks are absorbed and all terminal paths release their own lock.
+
+### Added
+
+- Ten deterministic privacy lifecycle regression cases.
+- Read-only Consent setup diagnostics are available to the shared AI issue provider. They retain existing build rules and UI callbacks, expose safe stable identities, and do not execute fixes or consent operations.
+
+
 ## [6.0.1] - 2026-12-09
 
-- Dev dùng giả lập Editor có theme phủ toàn bộ thanh cuộn, checkbox và các trạng thái tương tác trong dialog.
+- Dev uses an Editor emulator with a theme that covers all scroll bars, checkboxes and interactive states in the dialog.
 
 ## [6.0.0] - 2026-12-08
 
 
-### Thay đổi
+### Change
 
-- Dev cấu hình lịch boot theo profile của Bootstrapper 4.0.0; pack khai mặc định qua `CreateDefaults()` và giữ cấu hình nghiệp vụ riêng.
-- Consumer nhận lỗi rõ khi chờ trước kích hoạt hoặc khi profile tắt step; dependency RiseOn khớp các version đã kiểm trong sandbox local.
+- Dev configures boot schedule according to Bootstrapper 4.0.0 profile; pack declares by default via `CreateDefaults()` and keeps its own business configuration.
+- The consumer receives a clear error when waiting before activating or when the profile turns off the step; RiseOn dependency matches the versions checked in the local sandbox.
 
 ## [5.0.1] - 2026-12-07
 
-### Thay đổi
+### Change
 
-- Dev cài Bootstrapper tối thiểu 3.0.1 từ registry RiseOn để dùng prefab loading hợp lệ khi import project mới.
+- Dev installs Bootstrapper at least 3.0.1 from RiseOn registry to use valid prefab loading when importing new projects.
 
 ## [5.0.0] - 2026-12-06
 
-- Dev cấu hình Error title / Error message trong Bootstrapper cho lỗi Consent; báo cáo vẫn giữ lỗi SDK. Dev mở shared App ID field không tạo asset; khi thiếu settings, nút Open Consent dẫn tới trang có Create settings.
-- Dev nhận lỗi GPP qua Boot và waiter của attempt; Consent không phát thêm exception từ completion không được await.
-- Dev tích hợp dùng `ConsentSdk.Boot` qua Bootstrapper; step mặc định bật, chặn gameplay và báo outcome theo contract BootResult.
-- Dev bỏ lời gọi PopResultAsync và các callback Retry/Continue của result; dev xử lý recovery qua Bootstrapper và lấy task WhenReady mới sau Retry.
-- Dev cài Bootstrapper tối thiểu 3.0.0 và Utils tối thiểu 5.1.1; dev gọi API trước Boot nhận lỗi rõ thay vì chờ ngầm.
-- Dev tạo settings tại `Assets/RiseOn/Consent/Resources/`; dev chuyển asset cũ từ `Assets/RiseOn/Resources/` bằng Project window, giữ `.meta`, trước khi build mobile.
-- Dev dùng Utils Pause tối thiểu 1.0.2; tác giả adapter khai Requires(ConsentSdk.Boot) thay RegisterPreRequestGate. Dev giữ prerequisite của adapter trong chính step adapter.
-- Dev thấy Degraded có nguồn khi UMP dùng quyết định đã lưu; khi chưa có quyết định, người chơi chỉ Retry. Desktop/WebGL nhận NotApplicable với state cấm ads/tracking và một lỗi lúc Boot.
-- Dev sửa settings để lưu ngay với Undo; dev không cần Apply hay Discard trên trang Consent.
+- Dev configures Error title / Error message in Bootstrapper for Consent errors; reports still keep SDK error. Dev opens shared App ID field without creating assets; When settings are missing, the Open Consent button leads to a page with Create settings.
+- Dev receives GPP error through Boot and waiter of attempt; Consent does not raise an exception since completion is not awaited.
+- Dev integrates using `ConsentSdk.Boot` via Bootstrapper; step is enabled by default, blocking gameplay and reporting the outcome according to the BootResult contract.
+- Dev removes PopResultAsync call and result Retry/Continue callbacks; dev handles recovery through Bootstrapper and gets a new WhenReady task after Retry.
+- Dev installs minimum Bootstrapper 3.0.0 and minimum Utils 5.1.1; The dev calls the API before Boot to receive an explicit error instead of waiting implicitly.
+- Dev creates settings at `Assets/RiseOn/Consent/Resources/` ; Dev moves old assets from `Assets/RiseOn/Resources/` using Project window, keeping `.meta` , before building mobile.
+- Dev uses Utils Pause at least 1.0.2; The adapter author declares Requires(ConsentSdk.Boot) instead of RegisterPreRequestGate. Dev keeps the adapter's prerequisites in the step adapter itself.
+- Dev sees Degraded having resources when UMP uses saved decisions; When there is no decision, the player just Retry. Desktop/WebGL receives NotApplicable with a state prohibiting ads/tracking and an error at Boot.
+- Dev edits settings to save immediately with Undo; Dev does not need to Apply or Discard on the Consent page.
 
 
 ## [4.0.1] - 2026-12-05
 
-### Sửa
+### Fix
 
-- Dev mở RiseOn > Consent khi chưa có settings trên desktop/WebGL thấy nút **Create settings** để cấu hình mobile hoặc giả lập Editor. Pack chỉ tạo asset khi dev bấm nút; build desktop/WebGL vẫn không cần settings.
+- Dev opens RiseOn > Consent when there are no settings on desktop/WebGL and sees the **Create settings** button to configure mobile or Editor emulation. Pack only creates assets when the developer presses a button; build desktop/WebGL still doesn't require settings.
 
-- Dev dùng notice prefab UI Toolkit trên Android IL2CPP không còn kéo binding theme iOS vào Core. Pack đọc theme qua implementation Android, iOS hoặc Editor tương ứng; iOS giữ binding native và kiểu trả về bool một byte.
-- Dev build desktop/WebGL không cần settings hoặc ID mobile của Consent. Player trả `ConsentUnsupported`, log một lỗi lúc khởi tạo và không gọi UMP, ATT hoặc notice; cấu hình sai trên Android/iOS vẫn chặn build.
+- Devs using notice prefab UI Toolkit on Android IL2CPP no longer pull iOS theme binding into Core. Pack reads theme via corresponding Android, iOS or Editor implementation; iOS keeps native binding and a one-byte bool return type.
+- Dev builds desktop/WebGL without Consent's settings or mobile ID. Player returns `ConsentUnsupported` , logs an initialization error and does not call UMP, ATT or notice; Wrong configuration on Android/iOS still blocks build.
 
-### Nâng cấp
+### Upgrade
 
-- Dev nâng từ 4.0.0 giữ nguyên API, prefab và dữ liệu consent. Game build desktop/WebGL xử lý `ConsentUnsupported` và state không cho request ads; Editor vẫn chạy giả lập.
+- Dev upgrade from 4.0.0 keeps API, prefab and consent data intact. Game build desktop/WebGL handles `ConsentUnsupported` and state does not allow ad requests; Editor still runs the emulator.
 
 ## [4.0.0] - 2026-12-05
 
-### Phụ thuộc
+### Dependency
 
-- Dev cài Utils Core 4.2.0 và Pause 1.0.0 từ registry RiseOn; Core dùng bản đã phát hành trong cùng đợt.
+- Dev installs Utils Core 4.2.0 and Pause 1.0.0 from RiseOn registry; Core uses the version released in the same batch.
 
-### Thay đổi
+### Change
 
-- Dev thử popup ATT giả lập thấy gameplay và âm thanh cùng pause qua `IGameplayPauseHandler.EditorPause()` và `IAudioPauseHandler.EditorPause()` của `com.riseon.utils.pause` 1.0.0. Hai handle giữ tới khi popup bị hủy, gồm fade đóng; callback lỗi, popup bị hủy ngoài luồng hoặc tạo view thất bại đều giải phóng handle. Popup đóng không giải phóng yêu cầu pause khác của game.
+- Dev tried popup ATT emulator to see gameplay and sound with pause via `IGameplayPauseHandler.EditorPause()` and `IAudioPauseHandler.EditorPause()` of `com.riseon.core.pause` 1.0.0. Two handles hold until the popup is canceled, including close fade; Error callbacks, popups destroyed out of line, or failed view creation all release the handle. Closing a popup does not release another pause request from the game.
 
-### Sửa
+### Fix
 
-- Dev build Android/iOS chỉ kiểm settings SDK; ô App ID SDK trống chặn build và có nút **Fill empty IDs** ở trang Consent. Nút giải thích việc chép vào các ô trống của SDK đó và hỗ trợ Undo. Hộp thông tin trên App ID nêu rõ việc sửa App ID hoặc Test ghi vào settings của các SDK đã cài.
-- Caller nhận `FormatException` khi dữ liệu GPP hỏng qua task launch hoặc privacy options; pack không tạo lựa chọn DoNotSell thay người chơi. Privacy options lỗi giữ State hợp lệ trước đó và không phát StateChanged.
+- Dev build Android/iOS only checks SDK settings; The empty App ID SDK box blocks the build and there is a **Fill empty IDs** button on the Consent page. The button explains copying to empty cells of that SDK and supports Undo. The information box on the App ID clearly states whether editing the App ID or Test is written to the settings of the installed SDKs.
+- Caller receives `FormatException` when GPP data is corrupted via task launch or privacy options; pack does not make a DoNotSell choice on the player's behalf. Privacy options error keeps previous valid State and does not broadcast StateChanged.
 
-### Nâng cấp
+### Upgrade
 
-- **Breaking với game tùy biến pause Editor:** dev chuyển hiện thực pause cũ của Utils Core sang `IGameplayPauseHandler` cho gameplay và `IAudioPauseHandler` cho âm thanh (namespace `RiseOn.Utils.Pause`), hiện thực tường minh `OnPause()`/`OnResume()` cho từng seam. Nếu dùng RiseOn Audio, để Audio cung cấp hiện thực âm thanh, không đăng ký thêm hiện thực thứ hai.
-- Dev gọi pause trong code game dùng `Pause()` (mọi nền tảng) hoặc `EditorPause()` (chỉ có tác dụng trong Editor), giữ từng `IDisposable` bằng `using`/`Dispose` theo lifetime; menu pause cả gameplay và âm thanh cần hai handle. Pack gọi hai `EditorPause()` trực tiếp, không tự kiểm nền tảng.
-- Dev giữ scope registry RiseOn `com.riseon` để Package Manager tự cài dependency `com.riseon.utils.pause` 1.0.0. Game dùng pause mặc định không cần đổi code Consent hoặc dữ liệu consent; mặc định pause gameplay bằng `Time.timeScale`, âm thanh bằng `AudioListener.pause`.
+- **Breaking with custom game pause Editor:** dev moved Utils Core's old pause implementation to `IGameplayPauseHandler` for gameplay and `IAudioPauseHandler` for sound (namespace `RiseOn.Core.Pause` ), explicitly implementing `OnPause()` / `OnResume()` for each seam. If using RiseOn Audio, let Audio provide the audio reality, do not register a second reality.
+- Dev calls pause in game code using `Pause()` (all platforms) or `EditorPause()` (only works in Editor), keeping each `IDisposable` equal to `using` / `Dispose` for lifetime; The pause menu for both gameplay and sound needs two handles. Pack calls two `EditorPause()` directly, without checking the platform itself.
+- Dev keeps the RiseOn registry scope `com.riseon` so that Package Manager can automatically install dependency `com.riseon.core.pause` 1.0.0. The game uses pause by default without needing to change the Consent code or consent data; By default, pause gameplay is equal to `Time.timeScale` , sound is equal to `AudioListener.pause` .
 
 ## [3.2.0] - 2026-12-04
 
-### Thêm
+### Added
 
-- Dev chọn prefab notice có `ConsentNoticeView` và `UIDocument` tại **Notice appearance > View prefab**; pack truyền `ConsentNotice` cùng cancellation, giữ view qua đổi scene và chỉ đánh dấu notice đã đọc sau Continue thành công.
-- Dev đổi **Sorting order** cho panel prefab và mọi giả lập Editor; mặc định `31000`. PanelSettings asset của dev giữ nguyên khi pack tạo panel tạm.
+- Dev selects prefab notice with `ConsentNoticeView` and `UIDocument` at **Notice appearance > View prefab**; Pack transmits `ConsentNotice` with cancellation, keeps view through scene change and only marks read notice after Continue successfully.
+- Dev changed **Sorting order** for prefab panels and all Editor simulations; default `31000` . The dev's PanelSettings asset remains the same when the pack creates a temporary panel.
 
-### Sửa
+### Fix
 
-- Dev thử privacy options Mỹ ở viewport hẹp thấy đủ checkbox ở cả hai trạng thái; nhãn xuống dòng và giữ vùng bấm. Nội dung **Learn more** của GDPR mở/thu bằng fade và đổi chiều cao liên tục, kể cả khi bấm đảo chiều giữa animation.
-- Người chơi Android thấy notice theo sáng/tối hệ điều hành, cập nhật cả khi đang mở. Alert iOS giữ appearance native; prefab theo lớp theme runtime.
-- Dev thử GDPR, privacy options Mỹ, ATT và notice trong Editor bằng UI Toolkit theo skin Editor, có fade và điều hướng focus; pack không tạo EventSystem hoặc thay module/actions của game.
+- Dev tried US privacy options in narrow viewport and found enough checkboxes in both states; line break label and hold the click area. GDPR's **Learn more** content opens/retracts by fading and changing height continuously, even when reversing in the middle of the animation.
+- Android players see notifications according to the operating system morning/night, updating even when open. Alert iOS keeps native appearance; prefab according to the runtime theme class.
+- Dev tested GDPR, US privacy options, ATT and notice in Editor using UI Toolkit under Editor skin, with fade and focus navigation; pack does not create an EventSystem or replace game modules/actions.
 
-### Nâng cấp
+### Upgrade
 
-- Dev cài Utils 4.1.0 từ registry RiseOn theo dependency đã phát hành cùng đợt.
-- Dev cập nhật dependency để Package Manager cài `com.unity.modules.uielements` `1.0.0`. Game dùng riêng UI Toolkit không cần EventSystem cho giả lập; game trộn uGUI cấu hình input module/actions của chính game.
-- Dev tuỳ biến notice tạo prefab UI Toolkit theo `ConsentNoticeView`; để View prefab trống giữ notice native. Dữ liệu consent và API luồng giữ nguyên; không có migration dữ liệu hay API bắt buộc.
+- Dev installs Utils 4.1.0 from the RiseOn registry according to the dependency released in the same batch.
+- Dev updates the dependency so that Package Manager installs `com.unity.modules.uielements` `1.0.0` . Games that use UI Toolkit exclusively do not need EventSystem for emulation; The game mixes the uGUI that configures the game's own input modules/actions.
+- Dev customize notice to create UI Toolkit prefab according to `ConsentNoticeView` ; Leave the View prefab blank and keep the native notice. Consent data and stream API remain the same; No data migration or API required.
 
 ## [3.1.3] - 2026-12-04
 
-### Sửa
+### Fix
 
-- Dev chạy Play mode thấy mọi hộp thoại Consent dùng sorting order `31000` trong dải overlay hệ thống `30000–32767`, thay cho `short.MaxValue`.
+- Dev running Play mode sees every Consent dialog box using sorting order `31000` in the system overlay strip `30000–32767` , instead of `short.MaxValue` .
 
-### Nâng cấp
+### Upgrade
 
-- Dev nâng pack dùng `com.riseon.utils` từ `4.0.0`; project cài Utils riêng cần nâng dependency theo minimum này và xem hướng dẫn nâng major của Utils.
-- Dev đặt sorting order của canvas game nhỏ hơn `31000` nếu muốn hộp thoại Consent nằm phía trên trong Editor; dữ liệu consent và API giữ nguyên.
+- Dev upgraded the package using `com.riseon.core` from `4.0.0` ; Projects that install Utils separately need to raise dependencies according to this minimum and see instructions for upgrading major of Utils.
+- Dev sets the sorting order of the game canvas to less than `31000` if he wants the Consent dialog box to be above in the Editor; Consent data and API remain the same.
 
 ## [3.1.2] - 2026-12-04
 
-### Sửa
+### Fix
 
-- Người bảo trì dùng hằng local `Segments` theo PascalCase trong hai hàm vẽ vòng và đĩa của preview Editor; số đoạn và hình vẽ giữ nguyên.
+- The maintainer uses the PascalCase local constant `Segments` in the preview Editor's circle and disk drawing functions; The number of paragraphs and drawings remains the same.
 
 ## [3.1.1] - 2026-12-03
 
-### Sửa
+### Fix
 
-- Dev mở Project Settings hẹp thấy nhãn `Tracking prompt (iOS)` thu bằng dấu ba chấm và đọc tên đầy đủ cùng hướng dẫn qua tooltip.
+- Dev opens Project Settings to see the label `Tracking prompt (iOS)` with an ellipsis and reads the full name and instructions through the tooltip.
 
 ## [3.1.0] - 2026-12-03
 
-### Sửa
+### Fix
 
-- Người bảo trì đọc summary của `ConsentEditorDialog` theo một câu trọn vẹn, mô tả dialog trong Play mode.
-- Người bảo trì dùng `Palette.Gray` và các tham chiếu cùng tên theo chính tả Mỹ trong dialog Editor.
-- Dev đọc summary `ConsentErrorKind.Misconfiguration` với tên mục `Privacy & messaging` hiển thị đúng nhờ escape XML hợp lệ.
+- The maintainer reads the summary of `ConsentEditorDialog` in one complete sentence, describing the dialog in Play mode.
+- The maintainer uses `Palette.Gray` and references to the same name in US spelling in the Editor dialog.
+- Dev reads summary `ConsentErrorKind.Misconfiguration` with item name `Privacy & messaging` displayed correctly thanks to valid XML escape.
 
-### Thêm
+### Added
 
-- Dev viết kiểm cấu hình Editor/build cho pack khác đọc `ConsentBuildSettings.ChildDirected` mà không khởi động consent flow hoặc sửa asset. Khi chưa có asset, API trả mặc định ChildDirected tắt; kiểm Consent hiện có vẫn chặn build thiếu settings.
+- Dev writes Editor/build configuration test for another pack reading `ConsentBuildSettings.ChildDirected` without starting consent flow or editing assets. When there are no assets, the API defaults to ChildDirected being off; Check if existing Consent still blocks builds that lack settings.
 
 ## [3.0.0] - 2026-12-03
 
-### Sửa
+### Fix
 
-- Người bảo trì dùng cùng revision tooling cho launcher, lint và release; validator kiểm meta/GUID ở gốc plugin `.androidlib`.
+- Maintainers use the same revision tooling for launcher, lint and release; The validator checks the meta/GUID at the plugin root `.androidlib` .
 
-### Đồng bộ chung
+### General synchronization
 
-- Người bảo trì dùng launcher, checklist và workflow lint/release cùng revision UPM có kiểm SHA/digest. Dev chạy `python tools/riseon.py check` theo CONTRIBUTING; repo nguồn giữ tooling ngoài archive package.
+- Maintainers use the launcher, checklist and lint/release workflow along with UPM revisions with SHA/digest checks. Dev runs `python tools/riseon.py check` according to CONTRIBUTING; The source repo holds tooling outside the archive package.
 
-- Dev chạy Editor với Input System vẫn nhận đúng input module; nhánh mặc định nằm sau compile guard để người bảo trì không phải đọc nhánh `#else`.
+- Dev running Editor with Input System still receives correct input module; The default branch is behind compile guard so maintainers don't have to read branch `#else` .
 
-### Đồng bộ chung
+### General synchronization
 
-- Người dùng tra repository nguồn từ metadata package và cài đúng version của manifest trong ví dụ README. Người bảo trì kiểm bytes C# trong worktree, Git blob và archive trước khi phát hành; version giữ nguyên tới bước phát hành.
+- The user looks up the source repository from the metadata package and installs the correct version of the manifest in the README example. Maintainers check C# bytes in worktree, Git blob and archive before release; version remains the same until release.
 
-### Thêm
+### Added
 
-- Dev viết adapter SDK dùng `ConsentFlow.RegisterPreRequestGate(Func<UniTask>)` tại
-  `BeforeSceneLoad` để đợi SDK khởi tạo trước mỗi UMP request. Gate lỗi truyền nguyên
-  exception vào hai task kết quả và không gọi UMP; project không đăng ký gate vẫn chạy ngay.
-- Android đóng gói consumer rules giữ tên bridge UMP, notice và callback JNI khi minify.
+- Dev writes an SDK adapter using `ConsentFlow.RegisterPreRequestGate(Func<UniTask>)` at `BeforeSceneLoad` to wait for the SDK to initialize before each UMP request. Gate error passes the original exception to the two resulting tasks and does not call UMP; Projects without gate registration still run immediately.
+- Android encapsulates consumer rules that preserve the bridge name UMP, notice, and the JNI callback when minifying.
 
-### Đổi
+### Change
 
-- Dev chỉ build Android hoặc iOS; pack chặn target khác trước build. Editor vẫn có preview.
-- Game chỉ đọc `ConsentState` do luồng trả về; constructor đổi từ public thành internal.
-  Khi nâng cấp, bỏ các lời gọi `new ConsentState(...)` và lấy trạng thái từ `ConsentFlow`.
-- Dev cần `com.riseon.utils` tối thiểu 3.0.0 để dùng callback Alt+click mới của section.
-- Android và iOS implementation cùng được compile trong Editor, với runtime guard giữ native call đúng nền tảng.
+- Dev only builds Android or iOS; pack blocks other targets before build. Editor still has preview.
+- The game only reads `ConsentState` returned by the stream; constructor changed from public to internal. When upgrading, remove the `new ConsentState(...)` calls and get the status from `ConsentFlow` .
+- Devs need `com.riseon.core` to be at least 3.0.0 to use the section's new Alt+click callback.
+- The Android and iOS implementations are compiled in the Editor, with runtime guards keeping native calls platform correct.
 
-### Sửa
+### Fix
 
-- Dữ liệu GPP thiếu header, Fibonacci, range hoặc payload báo `FormatException` có ngữ
-  cảnh, để luồng giữ chính sách opt-out khi không đọc được lựa chọn.
-- Dev sửa App ID rồi Undo/Redo sẽ khôi phục đồng thời Consent và bản sao GMA/MAX/LevelPlay
-  trong một bước, rồi lưu qua DeferredSave. Build chỉ điền bản sao rỗng, giữ lỗi mismatch.
-- Thiếu bootstrap trên nền tảng hỗ trợ báo lỗi qua task thay vì hoàn tất thành công.
-- Trang settings đặt tracking prompt ngay dưới Child Directed và thụt một mức;
-  Alt+click Testing áp dụng tới các field con. Các field của pack dùng `nameof`.
-- Dev bảo trì pack tìm helper riêng ngay cuối hàm sở hữu; các helper là static
-  local function và nhận context qua tham số khi cần.
+- The GPP data lacks a header, Fibonacci, range, or payload saying `FormatException` has context, so that the thread keeps the opt-out policy when the selection cannot be read.
+- The Dev edits the App ID and then Undo/Redo will simultaneously restore the Consent and the GMA/MAX/LevelPlay copy in one step, then save via DeferredSave. Build only fills in empty copies, keeping mismatch errors.
+- Missing bootstrap on platforms that support error reporting via task instead of successful completion.
+- The settings page places the tracking prompt just below Child Directed and indented one level; Alt+click Testing applies to child fields. Pack fields use `nameof` .
+- The developer maintaining the package finds its own helper right at the end of the owner function; helpers are static local functions and receive context via parameters when needed.
 
 ## [2.1.0] - 2026-11-28
 
-### Thêm
+### Added
 
-- WebGL và bản build desktop: game build được mà không phải gỡ pack. Lúc build, pack ghi
-  một cảnh báo thay vì dừng build; lúc chạy luồng ghi một lỗi rồi hoàn thành ngay, không
-  cho phép gì, `PopResultAsync()` trả `ConsentUnsupported`, và
-  `ShowPrivacyOptionsAsync()` ném `PlatformNotSupportedException`. Xem mục Nền tảng
-  khác của README.
+- WebGL and desktop builds: the game can be built without uninstalling the package. At build time, pack logs a warning instead of stopping the build; At runtime the thread writes an error and then completes immediately, allowing nothing, `PopResultAsync()` returns `ConsentUnsupported` , and `ShowPrivacyOptionsAsync()` throws `PlatformNotSupportedException` . See the Other Platforms section of the README.
 
 ## [2.0.0] - 2026-11-26
 
-Bản lớn vì hai thay đổi game đang dùng pack thấy ngay khi nâng: hộp thoại thông báo
-mới ở lần mở game đầu tiên, và danh sách câu xin tracking theo ngôn ngữ bị bỏ.
+Large version because two changes to games using the pack are immediately visible upon upgrade: a new notification dialog when opening the game for the first time, and a list of tracking requests by language has been removed.
 
-### Thêm
+### Added
 
-- Mục **Privacy Policy URL** trên trang settings, điền sẵn trang của RiseOn, tách
-  được thành trang riêng cho Android và iOS; `ConsentFlow.PrivacyPolicyUrl` và `ConsentFlow.OpenPrivacyPolicy()` cho nút chính
-  sách trong game.
-- Trong Editor, khi Play, hộp thoại vẽ trong Game view thay cho form UMP, popup ATT và
-  hộp thoại thông báo, theo dáng của bản thật và theo Region của mục Testing; như trên
-  máy, chỉ popup ATT dừng game qua cơ chế pause Editor của Utils. Lựa
-  chọn giữ qua các lần Play; **Editor failure** cho UMP giả lỗi, **Reset** quên các
-  lựa chọn. Ở batchmode, hộp thoại thông báo coi như bấm tiếp tục, các hộp thoại khác
-  nhận nút thứ hai.
-- Phụ thuộc `com.unity.ugui`, cho các hộp thoại trong Editor.
+- The **Privacy Policy URL** section on the settings page, pre-filled with RiseOn's page, can be separated into separate pages for Android and iOS; `ConsentFlow.PrivacyPolicyUrl` and `ConsentFlow.OpenPrivacyPolicy()` for the in-game policy button.
+- In the Editor, when playing, the drawing dialog box in Game view replaces the UMP form, ATT popup and notification dialog box, according to the shape of the real version and according to the Region of the Testing section; like on the computer, only the ATT popup stops the game through the pause editor mechanism of Utils. Option to keep across Plays; **Editor failure** gives UMP fake error, **Reset** forgets options. In batchmode, the notification dialog box is treated as a continue click, other dialog boxes receive a second button.
+- Depends on `com.unity.ugui` , for dialogs in the Editor.
 
-### Đổi
+### Change
 
-- Ngoài vùng GDPR, lần mở game đầu tiên hiện hộp thoại thông báo chính sách quyền
-  riêng tư của hệ điều hành, có nút mở trang **Privacy Policy URL**; người chơi đã mở
-  game bản cũ cũng gặp nó một lần sau khi cập nhật.
-- Phụ thuộc RiseOn lên bản phát hành cùng đợt: `com.riseon.utils` 2.0.0.
+- Outside of the GDPR area, the first time you open the game, a dialog box notifies the operating system's privacy policy, with a button to open the **Privacy Policy URL** page; Players who opened the old version of the game also encountered it once after the update.
+- RiseOn depends on the same release: `com.riseon.core` 2.0.0.
 
-### Bỏ
+### Cancel
 
-- Danh sách câu xin tracking theo ngôn ngữ và các file `InfoPlist.strings` pack tạo:
-  câu xin tracking giờ chỉ có một câu trong `Info.plist`. Project từng có danh sách
-  thì build iOS kiểu Replace một lần để bỏ các thư mục `.lproj` pack đã tạo.
+- List of tracking questions by language and files created by the `InfoPlist.strings` pack: Tracking questions now have only one sentence in `Info.plist` . If the project has a list, build iOS with Replace once to remove the created `.lproj` pack folders.
 
 ## [1.0.2] - 2026-11-20
 
-### Đổi
+### Change
 
-- Cần Unity 6000.3, bản đang dùng để phát triển, thay cho 6000.0 chưa từng được thử:
-  `package.json` ghi `unity`, nên Package Manager không cài pack vào project Unity cũ
-  hơn.
-- Phụ thuộc RiseOn lên bản phát hành cùng đợt: `com.riseon.utils` 1.0.18.
+- Need Unity 6000.3, the version being used for development, instead of 6000.0, which has never been tried: `package.json` records `unity` , so Package Manager does not install the package into the older Unity project.
+- RiseOn depends on the same release: `com.riseon.core` 1.0.18.
 
 ## [1.0.1] - 2026-11-20
 
-### Sửa
+### Fix
 
-- Project chưa có Odin Inspector: mọi assembly của pack dùng Odin được bỏ qua, và chỉ còn một lỗi
-  nói pack cần Odin; trước đó project báo thêm hàng loạt lỗi compile khó hiểu.
+- The project does not yet have an Odin Inspector: all assemblies of packs that use Odin are ignored, and there is only one error that says the pack needs Odin; Previously, the project reported a series of confusing compile errors.
 
 ## [1.0.0] - 2026-11-20
 
-Bản đầu tiên.
+First version.

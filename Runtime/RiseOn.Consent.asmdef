@@ -1,20 +1,20 @@
 {
-    "name": "RiseOn.Consent",
-    "rootNamespace": "RiseOn.Consent",
-    "references": [
-        "UniTask",
-        "RiseOn.Utils",
-        "RiseOn.Bootstrapper"
-    ],
-    "includePlatforms": [],
-    "excludePlatforms": [],
-    "allowUnsafeCode": false,
-    "overrideReferences": false,
-    "precompiledReferences": [],
-    "autoReferenced": true,
-    "defineConstraints": [
-        "ODIN_INSPECTOR"
-    ],
-    "versionDefines": [],
-    "noEngineReferences": false
+  "name": "RiseOn.Consent",
+  "rootNamespace": "RiseOn.Consent",
+  "references": [
+    "UniTask",
+    "RiseOn.Core",
+    "RiseOn.Bootstrap"
+  ],
+  "includePlatforms": [],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": true,
+  "defineConstraints": [
+    "ODIN_INSPECTOR"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
 }

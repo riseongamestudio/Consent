@@ -4,14 +4,14 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using RiseOn.Consent.Platforms.Editor;
-using RiseOn.Utils.Pause;
+using RiseOn.Core.Pause;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
 
 namespace RiseOn.Consent.Tests {
-    [PrebuildSetup("RiseOn.Bootstrapper.Testing.BootTestSetup")]
+    [PrebuildSetup("RiseOn.Bootstrap.Testing.BootTestSetup")]
     internal sealed class ConsentPauseTests {
         private float timeScale;
         private bool audioPaused;

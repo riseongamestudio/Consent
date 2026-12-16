@@ -1,5 +1,5 @@
 ﻿using System.Collections.Generic;
-using RiseOn.Utils.Editor;
+using RiseOn.Core.Editor;
 
 namespace RiseOn.Consent.Editor.Adapters {
     /// <summary>LevelPlay writes its AdMob app ids, Consent's, while its AdMob network is on.</summary>

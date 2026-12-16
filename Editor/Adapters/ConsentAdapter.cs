@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
-using RiseOn.Utils.Editor;
+using RiseOn.Core.Editor;
 using UnityEditor;
 using UnityEngine;
 
@@ -52,7 +52,7 @@ namespace RiseOn.Consent.Editor.Adapters {
         }
 
         protected static SerializedObject Find(string typeName) {
-            foreach (var path in AssetFindUtils.Paths("t:" + typeName)) {
+            foreach (var path in AssetFindUtility.Paths("t:" + typeName)) {
                 var asset = AssetDatabase.LoadMainAssetAtPath(path);
                 if (asset && asset.GetType().Name == typeName) return new SerializedObject(asset);
             }
@@ -97,7 +97,7 @@ namespace RiseOn.Consent.Editor.Adapters {
         protected IEnumerable<SettingsIssue> AppIds(SerializedObject asset, string android, string ios, ConsentSettings settings, string where) {
             // A version of the plugin that renamed its fields would otherwise drop out of the sync without a word.
             if (asset != null && (Field(asset, android) == null || Field(asset, ios) == null)) {
-                yield return new SettingsIssue(BuildTarget.NoTarget, true, $"{Name}'s settings have no {android} or {ios} field, so Consent cannot keep their AdMob app ids; this {Name} version needs a newer com.riseon.consent.");
+                yield return new SettingsIssue(BuildTarget.NoTarget, true, $"{Name}'s settings have no {android} or {ios} field, so Consent cannot keep their AdMob app ids; this {Name} version needs a newer com.riseon.consent.").WithIdentity("adapter.fields", GetType().Name, "An installed SDK has incompatible app ID settings fields; review its Consent integration.");
                 yield break;
             }
 
@@ -110,11 +110,11 @@ namespace RiseOn.Consent.Editor.Adapters {
 
                 var platform = target is BuildTarget.Android ? "Android" : "iOS";
                 if (theirs.Length is 0) {
-                    yield return new SettingsIssue(target, true, $"{context.Name} has no AdMob {platform} app id ({where}). Fill empty IDs copies Consent's app IDs into this SDK's empty fields; existing IDs stay unchanged.", "Fill empty IDs", () => context.Sync(settings, emptyOnly: true));
+                    yield return new SettingsIssue(target, true, $"{context.Name} has no AdMob {platform} app id ({where}). Fill empty IDs copies Consent's app IDs into this SDK's empty fields; existing IDs stay unchanged.", "Fill empty IDs", () => context.Sync(settings, emptyOnly: true)).WithIdentity("adapter.app-id.missing", context.GetType().Name, "An installed SDK has an empty AdMob app ID; review it against Consent settings.");
                     yield break;
                 }
 
-                yield return new SettingsIssue(target, true, $"{context.Name} has AdMob {platform} app id {theirs}, the project's is {Quote(consent)} ({where}). Use it copies this ID to Consent and every installed SDK's settings.", "Use it", () => ConsentAppIdField.Set(target, theirs));
+                yield return new SettingsIssue(target, true, $"{context.Name} has AdMob {platform} app id {theirs}, the project's is {Quote(consent)} ({where}). Use it copies this ID to Consent and every installed SDK's settings.", "Use it", () => ConsentAppIdField.Set(target, theirs)).WithIdentity("adapter.app-id.conflict", context.GetType().Name, "An installed SDK has a different AdMob app ID; review it against Consent settings.");
 
                 static string Quote(string value) {
                     return value.Length is 0 ? "empty" : value;
