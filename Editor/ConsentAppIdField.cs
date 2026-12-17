@@ -1,5 +1,5 @@
 ﻿using RiseOn.Consent.Editor.Adapters;
-using RiseOn.Utils.Editor;
+using RiseOn.Core.Editor;
 using UnityEditor;
 using UnityEngine;
 
@@ -21,9 +21,9 @@ namespace RiseOn.Consent.Editor {
         /// <summary>Draws the field on a row of its own, under <paramref name="label"/> or "AdMob App ID".</summary>
         public static void Draw(string label = "AdMob App ID") {
             EditorGUILayout.HelpBox("Editing an app ID or Test also writes the app IDs in Google Mobile Ads, AppLovin MAX and LevelPlay settings when installed. Build only checks these settings.", MessageType.Info);
-            var settings = SettingsAssetUtils.Find<ConsentSettings>(ConsentSettings.ResourceName);
+            var settings = SettingsAssetUtility.Find<ConsentSettings>(ConsentSettings.ResourceName);
             if (!settings) {
-                if (HelpBoxUtils.Draw("Create Consent settings to configure shared app IDs.", MessageType.Info, new GUIContent("Open Consent"))) ConsentSettingsProvider.Open();
+                if (HelpBoxUtility.Draw("Create Consent settings to configure shared app IDs.", MessageType.Info, new GUIContent("Open Consent"))) ConsentSettingsProvider.Open();
                 return;
             }
             if (serialized == null || serialized.targetObject != settings) serialized = new SerializedObject(settings);
@@ -37,7 +37,7 @@ namespace RiseOn.Consent.Editor {
             var i  = ios.stringValue;
             var at = androidTest.boolValue;
             var it = iosTest.boolValue;
-            if (!PlatformFieldUtils.Draw(new GUIContent(label, Tooltip), ref a, ref i, test, ref at, ref it, settings, android.propertyPath, ios.propertyPath)) return;
+            if (!PlatformFieldUtility.Draw(new GUIContent(label, Tooltip), ref a, ref i, test, ref at, ref it, settings, android.propertyPath, ios.propertyPath)) return;
 
             Undo.IncrementCurrentGroup();
             var group = Undo.GetCurrentGroup();

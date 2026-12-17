@@ -6,7 +6,7 @@ using System.Linq;
 using NUnit.Framework;
 using RiseOn.Consent.Editor;
 using RiseOn.Consent.Editor.Adapters;
-using RiseOn.Utils.Editor;
+using RiseOn.Core.Editor;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEngine;
@@ -22,7 +22,7 @@ namespace RiseOn.Consent.Tests {
 
         [UnitySetUp]
         public IEnumerator Setup() {
-            Assert.That(SettingsAssetUtils.FindPath<ConsentSettings>(ConsentSettings.ResourceName), Is.Null, "Run build checks in a clean test project without Consent settings.");
+            Assert.That(SettingsAssetUtility.FindPath<ConsentSettings>(ConsentSettings.ResourceName), Is.Null, "Run build checks in a clean test project without Consent settings.");
             root = "Assets/ConsentBuildChecks-" + Guid.NewGuid().ToString("N");
             Directory.CreateDirectory(root + "/Resources");
             AssetDatabase.Refresh();
@@ -66,13 +66,14 @@ namespace RiseOn.Consent.Tests {
         public IEnumerator SharedAppIdRepaintDoesNotCreateSettings() {
             AssetDatabase.DeleteAsset(AssetDatabase.GetAssetPath(settings));
             yield return null;
-            foreach (var width in new[] { 340, 700 }) {
-                var window = ScriptableObject.CreateInstance<ConsentSettingsTestWindow>();
-                try {
-                    window.sharedAppId = true;
+            var window = ScriptableObject.CreateInstance<ConsentSettingsTestWindow>();
+            try {
+                window.sharedAppId = true;
+                window.position = new Rect(-20000, -20000, 340, 600);
+                window.ShowUtility();
+                foreach (var width in new[] { 340, 700 }) {
                     window.position = new Rect(-20000, -20000, width, 600);
-                    window.ShowUtility();
-                    window.position = new Rect(-20000, -20000, width, 600);
+                    window.repaints = 0;
                     for (var i = 0; i < 3; i++) {
                         window.SendEvent(new Event { type = EventType.Layout });
                         window.SendEvent(new Event { type = EventType.Repaint });
@@ -80,11 +81,11 @@ namespace RiseOn.Consent.Tests {
                     }
                     Assert.That(window.error, Is.Null);
                     Assert.That(window.repaints, Is.GreaterThan(0));
-                    Assert.That(SettingsAssetUtils.FindPath<ConsentSettings>(ConsentSettings.ResourceName), Is.Null);
+                    Assert.That(SettingsAssetUtility.FindPath<ConsentSettings>(ConsentSettings.ResourceName), Is.Null);
                     Assert.That(adapter.SyncCalls, Is.Zero);
-                } finally {
-                    window.Close();
                 }
+            } finally {
+                window.Close();
             }
         }
 
@@ -92,17 +93,18 @@ namespace RiseOn.Consent.Tests {
         public IEnumerator SettingsPageCreatesSettingsOnlyWhenClicked() {
             AssetDatabase.DeleteAsset(AssetDatabase.GetAssetPath(settings));
             yield return null;
-            foreach (var width in new[] { 340, 700 }) {
-                var provider = ConsentSettingsProvider.Create();
-                var window = ScriptableObject.CreateInstance<ConsentSettingsTestWindow>();
-                var createdPath = "Assets/RiseOn/Consent/Resources/" + ConsentSettings.ResourceName + ".asset";
-                try {
-                    window.provider = provider;
-                    window.minSize = new Vector2(width, 100);
+            var provider = ConsentSettingsProvider.Create();
+            var window = ScriptableObject.CreateInstance<ConsentSettingsTestWindow>();
+            var createdPath = "Assets/RiseOn/Consent/Resources/" + ConsentSettings.ResourceName + ".asset";
+            try {
+                window.provider = provider;
+                window.position = new Rect(-20000, -20000, 340, 600);
+                window.ShowUtility();
+                foreach (var width in new[] { 340, 700 }) {
                     window.maxSize = new Vector2(width, 1000);
+                    window.minSize = new Vector2(width, 100);
                     window.position = new Rect(-20000, -20000, width, 600);
-                    window.ShowUtility();
-                    window.position = new Rect(window.position.x, window.position.y, width, 600);
+                    window.repaints = 0;
                     for (var i = 0; i < 3; i++) {
                         window.SendEvent(new Event { type = EventType.Layout });
                         window.SendEvent(new Event { type = EventType.Repaint });
@@ -111,7 +113,7 @@ namespace RiseOn.Consent.Tests {
 
                     Assert.That(window.error, Is.Null);
                     Assert.That(window.repaints, Is.GreaterThan(0), "The provider must draw in batchmode.");
-                    Assert.That(SettingsAssetUtils.FindPath<ConsentSettings>(ConsentSettings.ResourceName), Is.Null, "Opening the page must not create an asset.");
+                    Assert.That(SettingsAssetUtility.FindPath<ConsentSettings>(ConsentSettings.ResourceName), Is.Null, "Opening the page must not create an asset.");
                     Assert.That(window.content.height, Is.GreaterThan(20), "The empty page must offer setup.");
                     Assert.That(window.content.width, Is.EqualTo(width).Within(1));
                     var emptyHeight = window.content.height;
@@ -133,12 +135,14 @@ namespace RiseOn.Consent.Tests {
                     Assert.That(window.error, Is.Null);
                     Assert.That(window.content.height, Is.GreaterThan(emptyHeight + 100), "The provider must show the settings fields after creation.");
                     Assert.That(AssetDatabase.FindAssets("t:" + nameof(ConsentSettings)).Select(AssetDatabase.GUIDToAssetPath).Count(path => Path.GetFileNameWithoutExtension(path) is ConsentSettings.ResourceName), Is.EqualTo(1));
-                } finally {
-                    window.Close();
                     provider.deactivateHandler?.Invoke();
                     AssetDatabase.DeleteAsset(createdPath);
+                    yield return null;
                 }
-                yield return null;
+            } finally {
+                window.Close();
+                provider.deactivateHandler?.Invoke();
+                AssetDatabase.DeleteAsset(createdPath);
             }
         }
 

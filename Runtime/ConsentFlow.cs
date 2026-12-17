@@ -1,11 +1,11 @@
 ﻿using System;
 using System.Threading;
-using RiseOn.Bootstrapper;
+using RiseOn.Bootstrap;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 
 namespace RiseOn.Consent {
-    /// <summary>Consumer state for the pack startup owned by its Bootstrapper step.</summary>
+    /// <summary>Consumer state for the pack startup owned by its Bootstrap step.</summary>
     public static class ConsentFlow {
         // PlayerPrefs; the settings page's Reset deletes it in the Editor.
         internal const string NoticeShownKey = "RiseOn.Consent.NoticeShown";
@@ -49,24 +49,34 @@ namespace RiseOn.Consent {
         /// <summary>
         /// Opens the form again for the player to change their choices; raises <see cref="StateChanged"/> when they did.<br/>
         /// Throws before the flow completes, on a platform the flow does not run on, and throws the <see cref="ConsentException"/> when the form fails.<br/>
+        /// Concurrent calls throw InvalidOperationException; a superseded attempt throws OperationCanceledException.
         /// Invalid GPP data throws <see cref="FormatException"/> and leaves the previous state unchanged.
         /// </summary>
         public static async UniTask ShowPrivacyOptionsAsync() {
             if (State == null) throw new InvalidOperationException($"{nameof(ConsentFlow)}: the privacy options form needs the flow to complete first");
 
+            var attempt = current;
+            EnsureCurrent(attempt);
+            if (attempt.PrivacyOptionsOpen) throw new InvalidOperationException("A privacy options form is already open.");
             var platform = ConsentPlatform.Installed ?? throw new PlatformNotSupportedException($"{nameof(ConsentFlow)}: no privacy options form on {Application.platform}");
-            var closed   = new UniTaskCompletionSource<ConsentException>();
-            platform.ShowPrivacyOptions(error => closed.TrySetResult(error));
+            attempt.PrivacyOptionsOpen = true;
+            try {
+                var closed = new UniTaskCompletionSource<ConsentException>();
+                platform.ShowPrivacyOptions(error => closed.TrySetResult(error));
 
-            var error = await closed.Task;
-            await UniTask.SwitchToMainThread();
-            if (error != null) throw error;
+                var error = await closed.Task;
+                await UniTask.SwitchToMainThread();
+                EnsureCurrent(attempt);
+                if (error != null) throw error;
 
-            var state = Read(platform);
-            if (state.Equals(State.Value)) return;
+                var state = Read(platform);
+                if (state.Equals(State.Value)) return;
 
-            State = state;
-            StateChanged?.Invoke(state);
+                State = state;
+                StateChanged?.Invoke(state);
+            } finally {
+                attempt.PrivacyOptionsOpen = false;
+            }
         }
 
         internal static async UniTask<ConsentResult> StartAsync(CancellationToken token) {
@@ -226,6 +236,7 @@ namespace RiseOn.Consent {
 
         private sealed class Attempt {
             public CancellationToken Token;
+            public bool PrivacyOptionsOpen;
             public readonly UniTaskCompletionSource<ConsentResult> Result = new();
         }
     }

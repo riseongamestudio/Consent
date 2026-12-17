@@ -12,7 +12,7 @@ using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
 
 namespace RiseOn.Consent.Tests {
-    [PrebuildSetup("RiseOn.Bootstrapper.Testing.BootTestSetup")]
+    [PrebuildSetup("RiseOn.Bootstrap.Testing.BootTestSetup")]
     internal sealed class ConsentDialogTests {
         private static void Submit(Button button) {
             button.Focus();
@@ -22,19 +22,19 @@ namespace RiseOn.Consent.Tests {
 
         [UnityTearDown]
         public IEnumerator Cleanup() {
-            foreach (var host in Object.FindObjectsByType<ConsentEditorDialogHost>(FindObjectsSortMode.None)) Object.Destroy(host.gameObject);
+            foreach (var host in Object.FindObjectsByType<ConsentEditorDialogHost>()) Object.Destroy(host.gameObject);
             yield return null;
         }
 
         [UnityTest]
         public IEnumerator NoticeWorksWithoutEventSystemAndOnlyCompletesOnce() {
-            Assert.That(Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None), Is.Empty);
+            Assert.That(Object.FindObjectsByType<EventSystem>(), Is.Empty);
             var count = 0;
             ConsentEditorDialog.Show(DialogLook.AndroidAlert, "Privacy Policy", "Notice", new DialogChoice("Continue", () => count++));
             var host = Object.FindAnyObjectByType<ConsentEditorDialogHost>();
             yield return new WaitForSecondsRealtime(0.1f);
             Assert.That(host.GetComponent<UIDocument>().panelSettings.sortingOrder, Is.EqualTo(31000));
-            Assert.That(Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None), Is.Empty);
+            Assert.That(Object.FindObjectsByType<EventSystem>(), Is.Empty);
             Submit(host.Card.Q<Button>());
             Submit(host.Card.Q<Button>());
             yield return new WaitForSecondsRealtime(0.3f);
@@ -103,7 +103,7 @@ namespace RiseOn.Consent.Tests {
                 var actions = module.actionsAsset;
                 ConsentEditorDialog.Show(DialogLook.AndroidAlert, "Notice", "Notice", new DialogChoice("Continue", () => { }));
                 yield return new WaitForSecondsRealtime(0.1f);
-                Assert.That(Object.FindObjectsByType<EventSystem>(FindObjectsSortMode.None).Length, Is.EqualTo(1));
+                Assert.That(Object.FindObjectsByType<EventSystem>().Length, Is.EqualTo(1));
                 Assert.That(module.actionsAsset, Is.SameAs(actions));
             } finally {
                 Object.Destroy(system);

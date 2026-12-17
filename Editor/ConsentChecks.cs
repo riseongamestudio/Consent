@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text.RegularExpressions;
 using RiseOn.Consent.Editor.Adapters;
-using RiseOn.Utils.Editor;
+using RiseOn.Core.Editor;
 using UnityEditor;
 using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
@@ -39,25 +39,25 @@ namespace RiseOn.Consent.Editor {
             if (target is BuildTarget.NoTarget) target = EditorUserBuildSettings.activeBuildTarget;
             if (target is not BuildTarget.Android and not BuildTarget.iOS) yield break;
 
-            var path = SettingsAssetUtils.FindPath<ConsentSettings>(ConsentSettings.ResourceName);
+            var path = SettingsAssetUtility.FindPath<ConsentSettings>(ConsentSettings.ResourceName);
             if (path == null) {
-                yield return new SettingsIssue(BuildTarget.NoTarget, true, $"The project has no Consent settings yet ({Where}).", "Create", () => ConsentSettingsProvider.LoadOrCreate());
+                yield return new SettingsIssue(BuildTarget.NoTarget, true, $"The project has no Consent settings yet ({Where}).", "Create", () => ConsentSettingsProvider.LoadOrCreate()).WithIdentity("settings.missing", "settings", "Create Consent settings in Project Settings > RiseOn > Consent.");
                 yield break;
             }
 
             if (!path.Contains("/Resources/")) {
-                yield return new SettingsIssue(BuildTarget.NoTarget, true, $"{path} is outside a Resources folder, so the game cannot load it and runs with the defaults.", "Move it", () => ConsentSettingsProvider.MoveSettings());
+                yield return new SettingsIssue(BuildTarget.NoTarget, true, $"{path} is outside a Resources folder, so the game cannot load it and runs with the defaults.", "Move it", () => ConsentSettingsProvider.MoveSettings()).WithIdentity("settings.resources", "settings", "Move Consent settings into a Resources folder.");
             }
 
             var settings = ConsentSettingsProvider.Find();
             if (settings.noticeViewPrefab) {
                 var prefab = settings.noticeViewPrefab;
                 var document = prefab.GetComponent<UnityEngine.UIElements.UIDocument>();
-                if (!PrefabUtility.IsPartOfPrefabAsset(prefab) || prefab.transform.parent != null || !document || !document.enabled || !document.panelSettings || !prefab.enabled) {
-                    yield return new SettingsIssue(BuildTarget.NoTarget, true, "Notice view must be a prefab root with enabled ConsentNoticeView and UIDocument components, and PanelSettings.", fieldAsset: settings, fieldPath: nameof(ConsentSettings.noticeViewPrefab));
+                if (!UnityEditor.PrefabUtility.IsPartOfPrefabAsset(prefab) || prefab.transform.parent != null || !document || !document.enabled || !document.panelSettings || !prefab.enabled) {
+                    yield return new SettingsIssue(BuildTarget.NoTarget, true, "Notice view must be a prefab root with enabled ConsentNoticeView and UIDocument components, and PanelSettings.", fieldAsset: settings, fieldPath: nameof(ConsentSettings.noticeViewPrefab)).WithIdentity("notice.prefab", "notice", "Use a prefab root with enabled ConsentNoticeView, UIDocument and PanelSettings.");
                 }
                 if (prefab.GetComponentInChildren<UnityEngine.EventSystems.EventSystem>(true)) {
-                    yield return new SettingsIssue(BuildTarget.NoTarget, true, "Remove EventSystem from the notice prefab; UI Toolkit uses the scene's input setup.", fieldAsset: settings, fieldPath: nameof(ConsentSettings.noticeViewPrefab));
+                    yield return new SettingsIssue(BuildTarget.NoTarget, true, "Remove EventSystem from the notice prefab; UI Toolkit uses the scene's input setup.", fieldAsset: settings, fieldPath: nameof(ConsentSettings.noticeViewPrefab)).WithIdentity("notice.event-system", "notice", "Remove EventSystem from the Consent notice prefab.");
                 }
             }
 
@@ -65,8 +65,8 @@ namespace RiseOn.Consent.Editor {
             foreach (var issue in AppId(settings, settings.AdMobAppIdIOS, BuildTarget.iOS, nameof(ConsentSettings.adMobAppIdIOS))) yield return issue;
 
             // Not blocking: a test build uses the sample app on purpose.
-            if (settings.AdMobAppIdAndroidTest) yield return new SettingsIssue(BuildTarget.Android, false, SampleApp("Android"), fieldAsset: settings, fieldPath: nameof(ConsentSettings.adMobAppIdAndroid));
-            if (settings.AdMobAppIdIOSTest) yield return new SettingsIssue(BuildTarget.iOS, false, SampleApp("iOS"), fieldAsset: settings, fieldPath: nameof(ConsentSettings.adMobAppIdIOS));
+            if (settings.AdMobAppIdAndroidTest) yield return new SettingsIssue(BuildTarget.Android, false, SampleApp("Android"), fieldAsset: settings, fieldPath: nameof(ConsentSettings.adMobAppIdAndroid)).WithIdentity("app-id.sample", "app-id", "Android uses the sample AdMob app ID; review test mode before a store build.");
+            if (settings.AdMobAppIdIOSTest) yield return new SettingsIssue(BuildTarget.iOS, false, SampleApp("iOS"), fieldAsset: settings, fieldPath: nameof(ConsentSettings.adMobAppIdIOS)).WithIdentity("app-id.sample", "app-id", "iOS uses the sample AdMob app ID; review test mode before a store build.");
 
             if (settings.PrivacyPolicyUrlSplit) {
                 foreach (var issue in PrivacyPolicy(settings, BuildTarget.Android, ios: false, nameof(ConsentSettings.privacyPolicyUrl))) yield return issue;
@@ -89,14 +89,14 @@ namespace RiseOn.Consent.Editor {
                 if (Uri.TryCreate(url, UriKind.Absolute, out var page) && (page.Scheme == Uri.UriSchemeHttps || page.Scheme == Uri.UriSchemeHttp)) yield break;
 
                 var which = target is BuildTarget.NoTarget ? "" : $" {target}";
-                yield return new SettingsIssue(target, true, url.Length == 0 ? $"The{which} privacy policy URL is empty." : $"\"{url}\" is not a web page's address, which starts with https://.", fieldAsset: settings, fieldPath: urlField);
+                yield return new SettingsIssue(target, true, url.Length == 0 ? $"The{which} privacy policy URL is empty." : $"\"{url}\" is not a web page's address, which starts with https://.", fieldAsset: settings, fieldPath: urlField).WithIdentity("privacy.url", "privacy-policy", "Set a valid HTTP or HTTPS privacy policy URL.");
             }
 
             static IEnumerable<SettingsIssue> AppId(ConsentSettings settings, string appId, BuildTarget target, string field) {
                 if (appId.Length == 0) {
-                    yield return new SettingsIssue(target, true, $"No AdMob {target} app id; UMP reads its consent form by it.", fieldAsset: settings, fieldPath: field);
+                    yield return new SettingsIssue(target, true, $"No AdMob {target} app id; UMP reads its consent form by it.", fieldAsset: settings, fieldPath: field).WithIdentity("app-id.missing", "app-id", "Set the AdMob app ID for this platform.");
                 } else if (!appIdFormat.IsMatch(appId)) {
-                    yield return new SettingsIssue(target, true, $"\"{appId}\" is not an AdMob app id, which reads ca-app-pub-<publisher>~<app>; an ad unit id has a / instead.", fieldAsset: settings, fieldPath: field);
+                    yield return new SettingsIssue(target, true, $"\"{appId}\" is not an AdMob app id, which reads ca-app-pub-<publisher>~<app>; an ad unit id has a / instead.", fieldAsset: settings, fieldPath: field).WithIdentity("app-id.format", "app-id", "Use the AdMob app ID format with a publisher and app separated by a tilde.");
                 }
             }
         }

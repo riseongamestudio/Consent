@@ -1,5 +1,5 @@
 ﻿using System.Collections.Generic;
-using RiseOn.Utils.Editor;
+using RiseOn.Core.Editor;
 using UnityEditor;
 
 namespace RiseOn.Consent.Editor.Adapters {
@@ -18,7 +18,7 @@ namespace RiseOn.Consent.Editor.Adapters {
 
             var tracking = Field(asset, "userTrackingUsageDescription");
             if (!string.IsNullOrWhiteSpace(tracking?.stringValue)) {
-                yield return new SettingsIssue(BuildTarget.iOS, true, $"{Name} has its own tracking prompt; only Consent writes it ({Where}).", "Clear it", Set(asset, "userTrackingUsageDescription", ""));
+                yield return new SettingsIssue(BuildTarget.iOS, true, $"{Name} has its own tracking prompt; only Consent writes it ({Where}).", "Clear it", Set(asset, "userTrackingUsageDescription", "")).WithIdentity("adapter.tracking-prompt", "google-mobile-ads", "Clear the duplicate Google Mobile Ads tracking prompt.");
             }
         }
 
