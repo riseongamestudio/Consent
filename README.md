@@ -17,6 +17,7 @@ Dev configures the pack at **Project Settings > RiseOn > Consent** and configure
 - [Startup profile](#startup-profile)
 - [License](#license)
 
+<a id="requirements"></a>
 ## Yêu cầu
 
 | Dependency | Minimum version | Installation | Purpose |
@@ -32,6 +33,7 @@ Dev configures the pack at **Project Settings > RiseOn > Consent** and configure
 | `com.unity.modules.uielements` | 1.0.0 | Package Manager pulls itself from the Unity Registry | Dev runs dialog UI Toolkit |
 | `com.riseon.bootstrap` | 6.0.1 | Package Manager retrieves itself from the RiseOn registry | Dev coordinates Boot and recovery |
 
+<a id="installation"></a>
 ## Cài đặt
 
 Dev installs Odin first, then adds the missing registry to `Packages/manifest.json` . Dev uses a wide scope; The more specific scope `com.google.firebase` takes precedence over `com.google` .
@@ -54,10 +56,12 @@ Dev uses local source with `"com.riseon.consent": "file:D:/path/to/Consent"` . D
 https://github.com/riseongamestudio/Consent.git
 ```
 
+<a id="overview"></a>
 ## Tổng quan
 
 Dev let `ConsentSdk.Boot` be detected by the Bootstrap catalog; step is enabled by default and blocks gameplay. The adapter author declares `Requires(ConsentSdk.Boot)` before using the consent decision. Dev configures UMP in AdMob > Privacy & messaging; form GDPR and US-state under UMP. Players outside the GDPR area read the notice the first time, then on iOS respond with ATT if the status is NotDetermined and the game is not intended for children. Dev uses native default notice on Android/iOS; Editor uses UI Toolkit according to skin, no need for EventSystem.
 
+<a id="quick-start"></a>
 ## Hướng dẫn nhanh
 
 Dev checks the outcome before reading the state; The Boot task returns the outcome of the current attempt, after Retry the dev retrieves the new task.
@@ -75,6 +79,7 @@ if (result.Outcome is BootOutcome.Succeeded or BootOutcome.Degraded) {
 
 Dev calls `ShowPrivacyOptionsAsync()` for the change selection button and `OpenPrivacyPolicy()` for the open policy button. Dev registers `StateChanged` to update new options; `State` is null when not completed. Dev calls `WaitUntilCompleteAsync()` before Boot and receives InvalidOperationException; attempt error passes the exception immediately to the waiting party.
 
+<a id="when-ump-fails"></a>
 ## Khi UMP thất bại
 
 | Outcome | Dev handled |
@@ -87,18 +92,22 @@ Dev calls `ShowPrivacyOptionsAsync()` for the change selection button and `OpenP
 
 Dev uses Retry when UMP has not made a decision; step does not provide Continue or Skip to bypass the required decision. Dev fixes AdMob app ID/message when Failure.Code is Misconfiguration; Network and Internal still keep the actual error in the report. Dev fixes GPP data if Failure.Exception is FormatException; state has not been announced yet. Dev opens privacy options and encounters incorrect GPP, receives FormatException and keeps previous valid state.
 
+<a id="other-platforms"></a>
 ## Nền tảng khác
 
 Dev builds for desktop/WebGL are not blocked by the mobile validator and do not require a mobile app ID. Dev runs Boot on that player and receives NotApplicable with reason and a Consent error log; pack does not call UMP, ATT or native notice. Dev uses `ConsentFlow.State` after this outcome to read the state, no ads/tracking allowed, no privacy options.
 
+<a id="project-settings"></a>
 ## Cài đặt của project
 
 Dev click Create settings to save `Assets/RiseOn/Consent/Resources/RiseOnConsentSettings.asset` . Dev edits fields on the page to save immediately with Undo; The page has no changes waiting for Apply so leave the page without asking. Dev click **Open Bootstrap** to edit Enabled, Background, progress and recovery at Bootstrap; Default Consent blocks gameplay. Dev fills in AdMob app Android/iOS ID, policy URL and iOS tracking sentence; Turn on Test just to use Google's sample app ID when testing. Developers use the edit buttons at the top of the page to synchronize the app ID with the ad SDK; validator does not synchronize itself. Dev turns off AppLovin MAX's separate Consent Flow and deletes Google Mobile Ads' separate tracking prompt to avoid duplicate questions; Edit button page. Dev turns on Child directed for children's games; pack does not ask for ATT and does not allow other plugins to write tracking prompts to Info.plist.
 
+<a id="try-form"></a>
 ## Thử form
 
 Dev opens Testing the form, selects Region and Editor failure, then goes to Play to run ConsentSdk.Boot correctly. Dev uses Reset to clear the simulation/notice option on this device and tries the first launch; test device IDs only apply to Development Build. Dev tries EEA, RegulatedUSState and Other; The player's refusal is still a valid decision. Dev select Notice appearance > View prefab if you need a separate notice that inherits ConsentNoticeView with UIDocument and PanelSettings. Dev leaves View prefab empty to use native dialog on device; setting only changes notice, not UMP or ATT. Dev keeps default sorting order 31000 for simulation/notice or adjust in settings; pack does not create an EventSystem.
 
+<a id="components"></a>
 ## Thành phần
 
 | API | Purpose |
@@ -108,16 +117,19 @@ Dev opens Testing the form, selects Region and Editor failure, then goes to Play
 | ConsentState | Dev reads CanRequestAds, HasUserConsent, TrackingStatus, DoNotSell, ChildDirected and PrivacyOptionsRequired |
 | ConsentNoticeView | Dev makes prefab notice UI Toolkit customized |
 
+<a id="change-log"></a>
 ## Lịch sử thay đổi
 
 Upgrade developers see [CHANGELOG.md ](CHANGELOG.md) and follow the steps in the Unreleased section.
 
+<a id="startup-profile"></a>
 ## Profile khởi động
 
 Dev configures on/off, blocking/background, predecessor, weight, text, error action and slow threshold in **Project Settings > RiseOn > Bootstrap**, per profile. Pack only declares `CreateDefaults()` and required dependencies; Business settings still belong to this pack.
 
 Auto defaults to triggering a one-time boot from the first scene (unassigned scene uses Default). Dev wants to proactively turn off Auto and call `BootstrapSdk.Start(BootProfiles.Gameplay)` after Apply profile keys; The function returns the same `BootRun` when called back with the profile. Dev `await BootstrapSdk.Completed` to wait for the blocking step or call `WhenReady()` on the pack's corresponding BootStep to read the step results. Wait before activation or disabled step gives clear error; Other profiles after activation are rejected. Dev reads Snapshot/Report to see background steps.
 
+<a id="license"></a>
 ## Giấy phép
 
 Dev distribution see MIT license in [LICENSE.md ](LICENSE.md) .
