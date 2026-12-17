@@ -29,7 +29,7 @@ Dev configures the pack at **Project Settings > RiseOn > Consent** and configure
 | `com.riseon.core.pause` | 3.0.0 | Package Manager retrieves itself from the RiseOn registry | Dev holds pause when consent is asking the player |
 | `com.google.external-dependency-manager` | 1.2.189 | Package Manager comes from OpenUPM itself | Dev resolves the UMP native library |
 | `com.unity.modules.androidjni` | 1.0.0 | Package Manager pulls itself from the Unity Registry | Dev calls bridge Android |
-| `com.unity.ugui` | 2.7.0 | Package Manager pulls itself from the Unity Registry | Dev checks that prefab has EventSystem |
+| Unity UGUI module | Built into Unity 6000.7 | No package registry dependency | Dev checks that prefab has EventSystem |
 | `com.unity.modules.uielements` | 1.0.0 | Package Manager pulls itself from the Unity Registry | Dev runs dialog UI Toolkit |
 | `com.riseon.bootstrap` | 6.0.1 | Package Manager retrieves itself from the RiseOn registry | Dev coordinates Boot and recovery |
 
