@@ -1,4 +1,4 @@
-﻿using RiseOn.Utils.Editor;
+﻿using RiseOn.Core.Editor;
 using Sirenix.OdinInspector;
 using Sirenix.OdinInspector.Editor;
 using Sirenix.Utilities.Editor;
@@ -27,7 +27,7 @@ namespace RiseOn.Consent.Editor {
         // square without them would leave the row none.
         private static GUIStyle buttonCell;
 
-        [MenuItem("RiseOn/Consent")]
+        [MenuItem("RiseOn/Consent", priority = 1000)]
         internal static void Open() {
             SettingsService.OpenProjectSettings(PagePath);
         }
@@ -37,9 +37,9 @@ namespace RiseOn.Consent.Editor {
             return new(PagePath, SettingsScope.Project) {
                 guiHandler = _ => {
                     using var page = SettingsPage.Begin();
-                    var settings = SettingsAssetUtils.Find<ConsentSettings>(ConsentSettings.ResourceName);
+                    var settings = SettingsAssetUtility.Find<ConsentSettings>(ConsentSettings.ResourceName);
                     if (!settings) {
-                        if (HelpBoxUtils.Draw("Create Consent settings to configure the mobile flow and Editor simulation.", MessageType.Info, new GUIContent("Create settings"))) LoadOrCreate();
+                        if (HelpBoxUtility.Draw("Create Consent settings to configure the mobile flow and Editor simulation.", MessageType.Info, new GUIContent("Create settings"))) LoadOrCreate();
                         return;
                     }
 
@@ -52,10 +52,15 @@ namespace RiseOn.Consent.Editor {
 
         /// <summary>The whole page for one settings asset.</summary>
         internal static void Draw(ConsentSettings settings) {
-            if (HelpBoxUtils.Draw("Consent starts through Bootstrapper and blocks gameplay by default. Configure its order, progress and recovery there.", MessageType.Info, new GUIContent("Configure startup"))) SettingsService.OpenProjectSettings("Project/RiseOn/Bootstrapper");
 
             DrawIssues();
 
+            using (var section = Section.Foldout("RiseOn.Consent.Boot", "Bootstrap", "Configure startup order, progress and recovery in Bootstrap.", open: false)) {
+                if (section.Open) {
+                    EditorGUILayout.HelpBox("Consent starts through Bootstrap and blocks gameplay by default. Configure its order, progress and recovery there.", MessageType.Info);
+                    if (GUILayout.Button("Open Bootstrap")) { SettingsService.OpenProjectSettings("Project/RiseOn/Bootstrap"); GUIUtility.ExitGUI(); }
+                }
+            }
             var root = tree.Begin(settings);
             ConsentAppIdField.Draw();
             var childDirected = root.Children[nameof(ConsentSettings.childDirected)];
@@ -63,7 +68,6 @@ namespace RiseOn.Consent.Editor {
 
             // A game for children never asks, so the prompt has nothing to say.
             if (childDirected.ValueEntry.WeakSmartValue is false) {
-                using var indent = new EditorGUI.IndentLevelScope();
                 var (label, value) = Row();
                 GUI.Label(label, new GUIContent("Tracking prompt (iOS)", "Tracking prompt (iOS): Why the game asks to track, under the title of iOS's prompt; the build writes it into Info.plist."), Section.CutLabel);
                 DrawText(value, root.Children[nameof(ConsentSettings.trackingPrompt)], ConsentSettings.DefaultTrackingPrompt, "Back to Consent's text");
@@ -93,6 +97,7 @@ namespace RiseOn.Consent.Editor {
 
             tree.End();
 
+
             // One page for both platforms, with a button at the row's end to split it; split, the Android and iOS pair, whose button links
             // them back into Android's page, as the Ads page's values split.
             static void DrawPrivacyPolicy(ConsentSettings settings, InspectorProperty root) {
@@ -108,7 +113,7 @@ namespace RiseOn.Consent.Editor {
                 if (isSplit) {
                     var i   = (string) ios.ValueEntry.WeakSmartValue ?? "";
                     var off = false;
-                    if (PlatformFieldUtils.Draw(privacyPolicy, ref a, ref i, null, ref off, ref off, settings, shared.Path, ios.Path)) {
+                    if (PlatformFieldUtility.Draw(privacyPolicy, ref a, ref i, null, ref off, ref off, settings, shared.Path, ios.Path)) {
                         shared.ValueEntry.WeakSmartValue = a;
                         ios.ValueEntry.WeakSmartValue    = i;
                     }
@@ -138,7 +143,7 @@ namespace RiseOn.Consent.Editor {
                 EditorGUI.LabelField(label, new GUIContent("Editor failure", "Makes the Editor's stand-in fail the request with this kind of error, to try the game's handling of a failed flow. Kept for you only, not in the project."));
                 // The pick lands after this draw, from the drop-down's window, so the page repaints to show it.
                 var window = GUIHelper.CurrentWindow;
-                ChoiceFieldUtils.Value(value, failures, EditorPrefs.GetInt(ConsentPlatform.EditorFailureKey), picked => {
+                ChoiceFieldUtility.Value(value, failures, EditorPrefs.GetInt(ConsentPlatform.EditorFailureKey), picked => {
                     EditorPrefs.SetInt(ConsentPlatform.EditorFailureKey, picked);
                     if (window) window.Repaint();
                 }, search: false);
@@ -175,7 +180,7 @@ namespace RiseOn.Consent.Editor {
         }
 
         internal static void MoveSettings() {
-            var asset = SettingsAssetUtils.Find<ConsentSettings>(ConsentSettings.ResourceName);
+            var asset = SettingsAssetUtility.Find<ConsentSettings>(ConsentSettings.ResourceName);
             if (!asset) return;
             const string Folder = "Assets/RiseOn/Consent/Resources";
             System.IO.Directory.CreateDirectory(Folder);
@@ -186,7 +191,7 @@ namespace RiseOn.Consent.Editor {
 
         /// <summary>Finds the project settings, creating defaults when a create action is invoked.</summary>
         internal static ConsentSettings LoadOrCreate() {
-            var existing = SettingsAssetUtils.Find<ConsentSettings>(ConsentSettings.ResourceName);
+            var existing = SettingsAssetUtility.Find<ConsentSettings>(ConsentSettings.ResourceName);
             if (existing) return existing;
             const string Folder = "Assets/RiseOn/Consent/Resources";
             System.IO.Directory.CreateDirectory(Folder);
@@ -199,7 +204,7 @@ namespace RiseOn.Consent.Editor {
 
         /// <summary>For the build steps: the asset wherever the project keeps it, or the defaults.</summary>
         internal static ConsentSettings Find() {
-            var settings = SettingsAssetUtils.Find<ConsentSettings>(ConsentSettings.ResourceName);
+            var settings = SettingsAssetUtility.Find<ConsentSettings>(ConsentSettings.ResourceName);
             return settings ? settings : ScriptableObject.CreateInstance<ConsentSettings>();
         }
     }

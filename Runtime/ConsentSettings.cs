@@ -1,8 +1,8 @@
 ﻿using System;
-using RiseOn.Utils;
+using RiseOn.Core;
 using Sirenix.OdinInspector;
 using UnityEngine;
-using RiseOn.Bootstrapper;
+using RiseOn.Bootstrap;
 
 namespace RiseOn.Consent {
     internal enum ConsentDebugGeography {
@@ -60,7 +60,7 @@ namespace RiseOn.Consent {
         [SerializeField]
         internal string privacyPolicyUrlIOS;
 
-        [SerializeField, AssetsOnly, LabelText("View prefab")]
+        [SerializeField, AssetsOnly, LabelText("View Custom")]
         [Tooltip("Optional UI Toolkit notice shown on Android, iOS and in the Editor. Empty uses the native device dialog. This never replaces UMP or ATT.")]
         internal ConsentNoticeView noticeViewPrefab;
 

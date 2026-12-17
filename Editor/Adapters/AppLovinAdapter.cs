@@ -1,7 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.IO;
-using RiseOn.Utils.Editor;
+using RiseOn.Core.Editor;
 using UnityEditor;
 using UnityEngine;
 
@@ -20,7 +20,7 @@ namespace RiseOn.Consent.Editor.Adapters {
             foreach (var issue in AppIds(Find("AppLovinSettings"), "adMobAndroidAppId", "adMobIosAppId", settings, Where)) yield return issue;
 
             if (ConsentFlowEnabled()) {
-                yield return new SettingsIssue(BuildTarget.NoTarget, true, $"{Name} runs its own consent flow, so players would get two ({Where}).", "Turn it off", DisableConsentFlow);
+                yield return new SettingsIssue(BuildTarget.NoTarget, true, $"{Name} runs its own consent flow, so players would get two ({Where}).", "Turn it off", DisableConsentFlow).WithIdentity("adapter.consent-flow", "applovin", "Disable the duplicate AppLovin consent flow.");
             }
 
             static bool ConsentFlowEnabled() {

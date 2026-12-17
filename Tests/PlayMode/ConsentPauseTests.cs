@@ -4,14 +4,14 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using NUnit.Framework;
 using RiseOn.Consent.Platforms.Editor;
-using RiseOn.Utils.Pause;
+using RiseOn.Core.Pause;
 using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
 
 namespace RiseOn.Consent.Tests {
-    [PrebuildSetup("RiseOn.Bootstrapper.Testing.BootTestSetup")]
+    [PrebuildSetup("RiseOn.Bootstrap.Testing.BootTestSetup")]
     internal sealed class ConsentPauseTests {
         private float timeScale;
         private bool audioPaused;
@@ -32,7 +32,7 @@ namespace RiseOn.Consent.Tests {
 
         [UnityTearDown]
         public IEnumerator Cleanup() {
-            foreach (var host in Object.FindObjectsByType<ConsentEditorDialogHost>(FindObjectsSortMode.None)) Object.Destroy(host.gameObject);
+            foreach (var host in Object.FindObjectsByType<ConsentEditorDialogHost>()) Object.Destroy(host.gameObject);
             yield return null;
             Assert.That(IGameplayPauseHandler.IsPaused, Is.False, "A popup leaked its gameplay handle.");
             Assert.That(IAudioPauseHandler.IsPaused, Is.False, "A popup leaked its audio handle.");
@@ -136,7 +136,7 @@ namespace RiseOn.Consent.Tests {
             ConsentPlatformEditor.ShowTracking(_ => { });
             var first = Object.FindAnyObjectByType<ConsentEditorDialogHost>();
             ConsentPlatformEditor.ShowTracking(_ => { });
-            Assert.That(Object.FindObjectsByType<ConsentEditorDialogHost>(FindObjectsSortMode.None).Length, Is.EqualTo(2));
+            Assert.That(Object.FindObjectsByType<ConsentEditorDialogHost>().Length, Is.EqualTo(2));
             Object.Destroy(first.gameObject);
             yield return null;
             AssertPaused();
@@ -150,7 +150,7 @@ namespace RiseOn.Consent.Tests {
             Assert.Throws<NullReferenceException>(() => ConsentEditorDialog.Show(DialogLook.IOSAlert, "Title", "Message", true, (DialogChoice[]) null));
             AssertResumed();
             yield return null;
-            Assert.That(Object.FindObjectsByType<ConsentEditorDialogHost>(FindObjectsSortMode.None), Is.Empty);
+            Assert.That(Object.FindObjectsByType<ConsentEditorDialogHost>(), Is.Empty);
         }
 
         [UnityTest]
