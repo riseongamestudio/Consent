@@ -2,6 +2,10 @@
 
 Any significant changes to `com.riseon.consent` are noted here. Formatted according to [Keep a Changelog ](https://keepachangelog.com/en/1.1.0/) , numbered according to [Semantic Versioning ](https://semver.org/) .
 
+## [7.0.1] - 2026-12-18
+
+- Remove the direct uGUI registry dependency; Consent uses UI Toolkit and Unity built-in UI references in its test/editor assemblies.
+
 ## [7.0.0] - 2026-12-18
 
 - **Breaking:** Unity 6000.7.0f1 is now the minimum supported Editor version.
@@ -99,7 +103,7 @@ Any significant changes to `com.riseon.consent` are noted here. Formatted accord
 
 ### Fix
 
-- Dev running Play mode sees every Consent dialog box using sorting order `31000` in the system overlay strip `30000–32767` , instead of `short.MaxValue` .
+- Dev running Play mode sees every Consent dialog box using sorting order `31000` in the system overlay strip `30000â€“32767` , instead of `short.MaxValue` .
 
 ### Upgrade
 
