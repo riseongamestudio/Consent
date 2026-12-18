@@ -34,7 +34,7 @@ namespace RiseOn.Consent.Tests {
             foreach (var path in AssetDatabase.FindAssets("t:AssemblyDefinitionAsset", new[] { "Packages/com.riseon.consent" }).Select(AssetDatabase.GUIDToAssetPath)) {
                 var text = System.IO.File.ReadAllText(path);
                 if (path.Contains("Requirements")) continue;
-                Assert.That(text, Does.Contain("ODIN_INSPECTOR_4"), path);
+                Assert.That(text, Does.Contain("ODIN_INSPECTOR_4_1_4_1"), path);
             }
         }
     }
