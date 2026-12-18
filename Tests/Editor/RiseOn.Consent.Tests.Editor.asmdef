@@ -6,14 +6,16 @@
         "UnityEngine.UI",
         "RiseOn.Consent.Editor",
         "RiseOn.Consent.Platforms.Editor",
-        "RiseOn.Utils.Editor",
-        "RiseOn.Bootstrapper"
+        "RiseOn.Core.Editor",
+        "RiseOn.Bootstrap"
     ],
     "includePlatforms": [
         "Editor"
     ],
     "defineConstraints": [
         "ODIN_INSPECTOR",
+        "ODIN_INSPECTOR_4",
+        "ODIN_INSPECTOR_4_0"
         "UNITY_INCLUDE_TESTS"
     ],
     "optionalUnityReferences": [
