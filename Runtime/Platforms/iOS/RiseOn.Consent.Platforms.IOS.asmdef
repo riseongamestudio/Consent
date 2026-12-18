@@ -1,21 +1,21 @@
 {
-    "name": "RiseOn.Consent.Platforms.IOS",
-    "rootNamespace": "RiseOn.Consent.Platforms.IOS",
-    "references": [
-        "RiseOn.Consent"
-    ],
-    "includePlatforms": [
-        "iOS",
-        "Editor"
-    ],
-    "excludePlatforms": [],
-    "allowUnsafeCode": false,
-    "overrideReferences": false,
-    "precompiledReferences": [],
-    "autoReferenced": false,
-    "defineConstraints": [
-        "ODIN_INSPECTOR"
-    ],
-    "versionDefines": [],
-    "noEngineReferences": false
+  "name": "RiseOn.Consent.Platforms.IOS",
+  "rootNamespace": "RiseOn.Consent.Platforms.IOS",
+  "references": [
+    "RiseOn.Consent"
+  ],
+  "includePlatforms": [
+    "iOS",
+    "Editor"
+  ],
+  "excludePlatforms": [],
+  "allowUnsafeCode": false,
+  "overrideReferences": false,
+  "precompiledReferences": [],
+  "autoReferenced": false,
+  "defineConstraints": [
+    "ODIN_INSPECTOR_4"
+  ],
+  "versionDefines": [],
+  "noEngineReferences": false
 }
