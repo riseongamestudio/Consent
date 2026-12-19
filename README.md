@@ -140,3 +140,7 @@ MIT license for RiseOn Game Studio.
 
 
 
+
+Git URL: https://github.com/riseongamestudio/Consent.git.
+Local directory: ile:D:/path/to/Consent.
+
