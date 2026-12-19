@@ -1,3 +1,4 @@
+## [7.0.18] - 2026-12-19  - Publish the Odin Inspector 4.1 gate with Unity 6000.7.
 ## [7.0.17] - 2026-12-19  - Publish the Odin Inspector 4.1 gate with Unity 6000.7.
 ## [7.0.16] - 2026-12-19
 
