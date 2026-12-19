@@ -40,12 +40,12 @@ Dev installs Odin first, then adds the missing registry to `Packages/manifest.js
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.google", "com.annulusgames"] }
   ],
-  "dependencies": { "com.riseon.consent": "7.0.11" }
+  "dependencies": { "com.riseon.consent": "7.0.13" }
 }
 ```
 <!-- /riseon:self-install -->
 
-Dev uses local source with `"com.riseon.consent": "file:D:/path/to/Consent"` . Dev installed via Git URL still declares enough registry for Package Manager to resolve dependency:
+Dev uses local source with `"com.riseon.consent": "7.0.13"` . Dev installed via Git URL still declares enough registry for Package Manager to resolve dependency:
 
 ```text
 https://github.com/riseongamestudio/Consent.git
@@ -136,5 +136,6 @@ Dev distribution see MIT license in [LICENSE.md ](LICENSE.md) .
 The package exposes ConsentSdk and ConsentFlow for privacy decisions.
 Released changes are listed in CHANGELOG.md.
 MIT license for RiseOn Game Studio.
+
 
 

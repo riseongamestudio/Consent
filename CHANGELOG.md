@@ -1,3 +1,6 @@
+## [7.0.13] - 2026-12-19
+
+- Publish the Odin Inspector 4.1 gate with Unity 6000.7.
 # Change log
 
 Any significant changes to `com.riseon.consent` are noted here. Formatted according to [Keep a Changelog ](https://keepachangelog.com/en/1.1.0/) , numbered according to [Semantic Versioning ](https://semver.org/) .
