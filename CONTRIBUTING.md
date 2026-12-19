@@ -1,1 +1,1 @@
-# Contributing`n`nUse the package contract and run the pinned release checks.
+# Contributing`r`n`r`nRun the pinned RiseOn package checks before every push.`r`n

@@ -4,9 +4,9 @@ on:
     tags: ["**"]
 jobs:
   release:
-    uses: riseongamestudio/upm/.github/workflows/pack-release.yml@2b004f776245e3efb0ca7628f8d97dadb0a71fee
+    uses: riseongamestudio/upm/.github/workflows/pack-release.yml@6423957dd74f548953726771cd291052849ecc7e
     with:
-      tooling-sha: 2b004f776245e3efb0ca7628f8d97dadb0a71fee
+      tooling-sha: 6423957dd74f548953726771cd291052849ecc7e
     secrets: inherit
     permissions:
       contents: write
