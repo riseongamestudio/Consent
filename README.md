@@ -8,13 +8,8 @@ Dev configures the pack at **Project Settings > RiseOn > Consent** and configure
 - [Installation](#installation)
 - [Overview](#overview)
 - [Quick start](#quick-start)
-- [When UMP fails](#when-ump-fails)
-- [Other platforms](#other-platforms)
-- [Project settings](#project-settings)
-- [Try form](#try-form)
 - [Components](#components)
 - [Change log](#change-log)
-- [Startup profile](#startup-profile)
 - [License](#license)
 
 <a id="requirements"></a>
@@ -45,7 +40,7 @@ Dev installs Odin first, then adds the missing registry to `Packages/manifest.js
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.google", "com.annulusgames"] }
   ],
-  "dependencies": { "com.riseon.consent": "7.0.8" }
+  "dependencies": { "com.riseon.consent": "7.0.10" }
 }
 ```
 <!-- /riseon:self-install -->
@@ -143,3 +138,10 @@ Dev distribution see MIT license in [LICENSE.md ](LICENSE.md) .
 
 ## License
 
+
+## Components
+The package exposes ConsentSdk, ConsentFlow and the editor settings provider.
+## Change log
+See CHANGELOG.md for released changes.
+## License
+MIT license for RiseOn Game Studio.
