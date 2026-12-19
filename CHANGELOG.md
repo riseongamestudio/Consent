@@ -1,6 +1,6 @@
 # Change log
 
-## [7.0.20] - 2026-12-19
+## [7.0.21] - 2026-12-19
 
 - Publish the Unity 6000.7 and Odin Inspector 4.1 package contract.
 

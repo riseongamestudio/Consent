@@ -33,7 +33,7 @@ Add the RiseOn registry to `Packages/manifest.json`, then add this package. For 
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon"] }
   ],
   "dependencies": {
-    "com.riseon.consent": "7.0.20"
+    "com.riseon.consent": "7.0.21"
   }
 }
 ```
