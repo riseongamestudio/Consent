@@ -40,12 +40,12 @@ Dev installs Odin first, then adds the missing registry to `Packages/manifest.js
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.google", "com.annulusgames"] }
   ],
-    "com.riseon.consent": "7.0.16"
+    "com.riseon.consent": "7.0.17"
 }
 ```
 <!-- /riseon:self-install -->
 
-    "com.riseon.consent": "7.0.16"
+    "com.riseon.consent": "7.0.17"
 
 ```text
 https://github.com/riseongamestudio/Consent.git
