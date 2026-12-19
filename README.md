@@ -45,7 +45,7 @@ Dev installs Odin first, then adds the missing registry to `Packages/manifest.js
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon"] },
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.cysharp", "com.google", "com.annulusgames"] }
   ],
-  "dependencies": { "com.riseon.consent": "7.0.6" }
+  "dependencies": { "com.riseon.consent": "7.0.8" }
 }
 ```
 <!-- /riseon:self-install -->
@@ -133,5 +133,6 @@ Auto defaults to triggering a one-time boot from the first scene (unassigned sce
 ## Giấy phép
 
 Dev distribution see MIT license in [LICENSE.md ](LICENSE.md) .
+
 
 
