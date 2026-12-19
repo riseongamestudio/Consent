@@ -2,7 +2,9 @@
 
 Any significant changes to `com.riseon.consent` are noted here. Formatted according to [Keep a Changelog ](https://keepachangelog.com/en/1.1.0/) , numbered according to [Semantic Versioning ](https://semver.org/) .
 
-## [7.0.2] - 2026-12-18
+## [7.0.6] - 2026-12-19
+
+- Publish the Odin Inspector 4.1 gate with the Unity 6000.7 dependency closure.
 
 - Update Bootstrap to 6.0.2 after removing its built-in uGUI registry dependency.
 
