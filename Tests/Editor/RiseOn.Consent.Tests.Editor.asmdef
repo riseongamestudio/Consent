@@ -7,6 +7,7 @@
     "RiseOn.Consent.Editor",
     "RiseOn.Consent.Platforms.Editor",
     "RiseOn.Core.Editor",
+    "RiseOn.Core.TestSupport",
     "RiseOn.Bootstrap"
   ],
   "includePlatforms": [

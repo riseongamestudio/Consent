@@ -1,5 +1,9 @@
 # Change log
 
+## [7.0.22] - 2026-12-20
+
+- Add offline typed Core actions for Consent settings creation and validation. They never open consent UI, call native APIs, access devices, use network services or invent app IDs/secrets.
+
 ## [7.0.21] - 2026-12-19
 
 - Publish the Unity 6000.7 and Odin Inspector 4.1 package contract.
