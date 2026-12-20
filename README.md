@@ -33,13 +33,22 @@ Add the RiseOn registry to `Packages/manifest.json`, then add this package. For 
     { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon"] }
   ],
   "dependencies": {
-    "com.riseon.consent": "7.0.21"
+    "com.riseon.consent": "7.0.22"
   }
 }
 ```
 <!-- /riseon:self-install -->
 
 The source repository is `https://github.com/riseongamestudio/Consent.git`.
+
+## Headless Core actions
+
+The package registers offline typed actions for project-owned Consent configuration. They never open UMP/native consent UI, call `ConsentFlow`, access a device, use network services or invent app IDs/secrets:
+
+- `consent.settings.create` creates the Resources settings asset when absent and refuses occupied paths.
+- `consent.settings.validate` validates the current settings and installed adapter configuration without writing.
+
+Consent settings are direct authoring assets; there is no separate apply operation. Adapter synchronization and native build post-processing remain explicit Editor/build workflows.
 
 ## Overview
 
