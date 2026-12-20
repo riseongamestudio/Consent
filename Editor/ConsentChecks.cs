@@ -37,8 +37,13 @@ namespace RiseOn.Consent.Editor {
 
         public static IEnumerable<SettingsIssue> Issues(BuildTarget target = BuildTarget.NoTarget) {
             if (target is BuildTarget.NoTarget) target = EditorUserBuildSettings.activeBuildTarget;
-            if (target is not BuildTarget.Android and not BuildTarget.iOS) yield break;
+            if (target is not BuildTarget.Android and not BuildTarget.iOS) return Array.Empty<SettingsIssue>();
 
+            return MobileIssues();
+        }
+
+        // The CLI validates both mobile targets even when the active Editor target is desktop.
+        internal static IEnumerable<SettingsIssue> MobileIssues() {
             var path = SettingsAssetUtility.FindPath<ConsentSettings>(ConsentSettings.ResourceName);
             if (path == null) {
                 yield return new SettingsIssue(BuildTarget.NoTarget, true, $"The project has no Consent settings yet ({Where}).", "Create", () => ConsentSettingsProvider.LoadOrCreate()).WithIdentity("settings.missing", "settings", "Create Consent settings in Project Settings > RiseOn > Consent.");
