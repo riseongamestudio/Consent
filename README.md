@@ -14,23 +14,30 @@ Privacy consent flow for Unity 6000.7, including UMP and iOS tracking decisions.
 
 ## Requirements
 
-- Unity 6000.7.0f1.
-- Odin Inspector 4.1.0.0 with the `ODIN_INSPECTOR_4_1` symbol.
-- `com.riseon.core` 8.0.19.
-- `com.riseon.core.pause` 3.0.2.
-- `com.riseon.bootstrap` 6.0.11.
-- `com.cysharp.unitask` 2.5.11.
-- `com.google.external-dependency-manager` 1.2.189.
+| Dependency | Installation | Purpose |
+|---|---|---|
+| Unity 6000.7.0f1 or newer | Unity Hub | Editor and builds |
+| [Odin Inspector](https://odininspector.com) 4.1 | By hand from the Asset Store, before this package | Editor controls; every RiseOn package requires it |
+| `com.cysharp.unitask` | Automatic, OpenUPM registry | Async API |
+| `com.riseon.core` | Automatic, RiseOn registry | Editor controls |
+| `com.riseon.core.pause` | Automatic, RiseOn registry | Pauses the game and audio |
+| `com.google.external-dependency-manager` | Automatic, OpenUPM registry | Resolves the native UMP dependencies |
+| `com.unity.modules.androidjni` | Automatic, built into Unity | Android bridge |
+| `com.unity.modules.uielements` | Automatic, built into Unity | Privacy notice view |
+| `com.riseon.bootstrap` | Automatic, RiseOn registry | Boot step |
+
+The `ODIN_INSPECTOR_4_1` scripting symbol must be defined.
 
 ## Installation
 
-Add the RiseOn registry to `Packages/manifest.json`, then add this package. For a local checkout, use the package folder path in the dependency entry.
+Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep the registries and packages the project already has.
 
 <!-- riseon:self-install -->
 ```json
 {
   "scopedRegistries": [
-    { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon"] }
+    { "name": "RiseOn", "url": "https://upm.riseongamestudio.com", "scopes": ["com.riseon"] },
+    { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.google", "com.cysharp", "com.annulusgames"] }
   ],
   "dependencies": {
     "com.riseon.consent": "7.0.22"
@@ -39,7 +46,9 @@ Add the RiseOn registry to `Packages/manifest.json`, then add this package. For 
 ```
 <!-- /riseon:self-install -->
 
-The source repository is `https://github.com/riseongamestudio/Consent.git`.
+Git: in Package Manager, choose **Add package from git URL** and enter `https://github.com/riseongamestudio/Consent.git`. Keep the registries above: the dependencies come from them.
+
+Local: set the dependency to a `file:` path, `"com.riseon.consent": "file:D:/path/to/Consent"`. Keep the registries above: the dependencies come from them.
 
 ## Headless Core actions
 
@@ -98,9 +107,3 @@ See [CHANGELOG.md](CHANGELOG.md).
 ## License
 
 MIT. See [LICENSE.md](LICENSE.md).
-
-## Git and local installation
-
-Use https://github.com/riseongamestudio/Consent.git for a Git installation.
-
-Use file:D:/path/to/Consent for a local package-folder installation.
