@@ -1,6 +1,6 @@
 # Change log
 
-## [Unreleased]
+## [8.0.0] - 2026-12-23
 
 - **Breaking:** the settings field "View Custom" is now "Custom Notice View" (`customNoticeView`); assign it again.
 - The notice's title, message and buttons can be changed: on the settings page, or with `ConsentSdk.NoticeTitle`, `NoticeMessage`, `NoticePolicyText` and `NoticeContinueText`.
