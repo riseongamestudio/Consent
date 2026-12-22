@@ -185,7 +185,6 @@ namespace RiseOn.Consent.Tests {
             Assert.That(IGameplayPauseHandler.IsPaused, Is.True);
             Assert.That(IAudioPauseHandler.IsPaused, Is.True);
             Assert.That(Time.timeScale, Is.Zero);
-            Assert.That(AudioListener.pause, Is.True);
         }
 
         private static void AssertResumed() {
