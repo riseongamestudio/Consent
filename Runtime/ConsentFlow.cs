@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Threading;
 using RiseOn.Bootstrap;
+using RiseOn.Core;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 
@@ -60,6 +61,7 @@ namespace RiseOn.Consent {
             if (attempt.PrivacyOptionsOpen) throw new InvalidOperationException("A privacy options form is already open.");
             var platform = ConsentPlatform.Installed ?? throw new PlatformNotSupportedException($"{nameof(ConsentFlow)}: no privacy options form on {Application.platform}");
             attempt.PrivacyOptionsOpen = true;
+            using var leave = PlannedLeave.Begin();
             try {
                 var closed = new UniTaskCompletionSource<ConsentException>();
                 platform.ShowPrivacyOptions(error => closed.TrySetResult(error));
@@ -132,6 +134,7 @@ namespace RiseOn.Consent {
                 // The prompts wait for the player to return to the app.
                 if (!Application.isEditor) await UniTask.WaitUntil(() => Application.isFocused);
                 EnsureCurrent(attempt);
+                using var leave = PlannedLeave.Begin();
                 attempt.Result.TrySetResult(await AttemptAsync(platform, attempt));
             } catch (Exception error) {
                 attempt.Result.TrySetException(error);
