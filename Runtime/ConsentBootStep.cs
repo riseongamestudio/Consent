@@ -1,6 +1,6 @@
 ﻿using System;
 using System.Threading;
-using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
 using RiseOn.Bootstrap;
 using UnityEngine;
 
@@ -24,7 +24,7 @@ namespace RiseOn.Consent {
         public override void Declare(BootDeclaration declaration) {
             declaration.Stages<ConsentBootStage>();
         }
-        public override async Task<BootResult> ExecuteAsync(BootContext context, CancellationToken token) {
+        public override async UniTask<BootResult> ExecuteAsync(BootContext context, CancellationToken token) {
             try {
                 context?.Begin(ConsentBootStage.Request);
                 context?.Indeterminate();
@@ -41,7 +41,7 @@ namespace RiseOn.Consent {
             } catch (OperationCanceledException) { return BootResult.Canceled("Consent startup canceled"); }
             catch (Exception error) { return Failure(error); }
         }
-        public override async Task<BootResult> RecoverAsync(BootAction action, BootContext context, CancellationToken token) {
+        public override async UniTask<BootResult> RecoverAsync(BootAction action, BootContext context, CancellationToken token) {
             if (action is not BootAction.Retry) throw new InvalidOperationException("This step only supports Retry.");
             return await ExecuteAsync(context, token);
         }
