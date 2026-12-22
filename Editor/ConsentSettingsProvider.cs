@@ -55,12 +55,7 @@ namespace RiseOn.Consent.Editor {
 
             DrawIssues();
 
-            using (var section = Section.Foldout("RiseOn.Consent.Boot", "Bootstrap", "Configure startup order, progress and recovery in Bootstrap.", open: false)) {
-                if (section.Open) {
-                    EditorGUILayout.HelpBox("Consent starts through Bootstrap and blocks gameplay by default. Configure its order, progress and recovery there.", MessageType.Info);
-                    if (GUILayout.Button("Open Bootstrap")) { SettingsService.OpenProjectSettings("Project/RiseOn/Bootstrap"); GUIUtility.ExitGUI(); }
-                }
-            }
+            RiseOn.Bootstrap.Editor.BootSettingsNavigation.DrawLink(ConsentSdk.Boot);
             var root = tree.Begin(settings);
             ConsentAppIdField.Draw();
             var childDirected = root.Children[nameof(ConsentSettings.childDirected)];

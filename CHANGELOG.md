@@ -1,5 +1,9 @@
 # Change log
 
+## [Unreleased]
+
+- The link to Bootstrap is the shared one, in the same place on every settings page.
+
 ## [7.0.22] - 2026-12-20
 
 - Add offline typed Core actions for Consent settings creation and validation. They never open consent UI, call native APIs, access devices, use network services or invent app IDs/secrets.
