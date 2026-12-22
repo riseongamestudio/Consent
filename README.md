@@ -71,6 +71,10 @@ if (!shown.IsSuccess)
 
 Use `ConsentSdk.ShowPrivacyOptionsAsync()` for the change-selection action and `ConsentSdk.OpenPrivacyPolicy()` for the policy action.
 
+## Privacy notice
+
+The title, message and both buttons are English by default. Write your own under **Notice appearance** on the settings page, or assign `ConsentSdk.NoticeTitle`, `NoticeMessage`, `NoticePolicyText` and `NoticeContinueText` before Boot to follow the game's language. `{0}` in the message is the product name. To draw the notice yourself, set **Custom Notice View**; empty uses the native device dialog.
+
 ## Errors
 
 | Code | Meaning | What to do |

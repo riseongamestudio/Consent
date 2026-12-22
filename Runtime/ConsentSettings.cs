@@ -32,6 +32,24 @@ namespace RiseOn.Consent {
         /// <summary>The tracking prompt a project gets until it writes its own.</summary>
         public const string DefaultTrackingPrompt = "This lets the game show ads that suit you better, which keeps it free.";
 
+        /// <summary>The privacy notice's words until the project writes its own; <c>{0}</c> in the message is the product name.</summary>
+        public const string DefaultNoticeTitle = "Privacy Policy";
+        public const string DefaultNoticeMessage = "To play {0}, please confirm that you have read our Privacy Policy. It explains how the game and its ad partners collect and use your data.";
+        public const string DefaultNoticePolicyText = "Read Privacy Policy";
+        public const string DefaultNoticeContinueText = "Continue";
+
+        [SerializeField]
+        internal string noticeTitle;
+
+        [SerializeField]
+        internal string noticeMessage;
+
+        [SerializeField]
+        internal string noticePolicyText;
+
+        [SerializeField]
+        internal string noticeContinueText;
+
         [SerializeField]
         internal string adMobAppIdAndroid;
 
@@ -60,9 +78,12 @@ namespace RiseOn.Consent {
         [SerializeField]
         internal string privacyPolicyUrlIOS;
 
-        [SerializeField, AssetsOnly, LabelText("View Custom")]
-        [Tooltip("Optional UI Toolkit notice shown on Android, iOS and in the Editor. Empty uses the native device dialog. This never replaces UMP or ATT.")]
-        internal ConsentNoticeView noticeViewPrefab;
+        [SerializeField, AssetsOnly, LabelText("Custom Notice View")]
+        [Tooltip("Optional UI Toolkit notice shown on Android, iOS and in the Editor. This never replaces UMP or ATT.")]
+        [InfoBox("Empty uses the built-in notice, the native device dialog.", InfoMessageType.None, nameof(UsesBuiltInNotice))]
+        internal ConsentNoticeView customNoticeView;
+
+        private bool UsesBuiltInNotice => !customNoticeView;
 
         [SerializeField, LabelText("Sorting order")]
         [Tooltip("The UI Toolkit panel order for the notice prefab and Editor simulation. Native dialogs use the platform's own window order.")]
@@ -91,6 +112,11 @@ namespace RiseOn.Consent {
 
         /// <summary>The tracking prompt in Info.plist: the project's, or <see cref="DefaultTrackingPrompt"/>.</summary>
         public string TrackingPrompt => string.IsNullOrWhiteSpace(trackingPrompt) ? DefaultTrackingPrompt : trackingPrompt.Trim();
+
+        public string NoticeTitle => string.IsNullOrWhiteSpace(noticeTitle) ? DefaultNoticeTitle : noticeTitle;
+        public string NoticeMessage => string.IsNullOrWhiteSpace(noticeMessage) ? DefaultNoticeMessage : noticeMessage;
+        public string NoticePolicyText => string.IsNullOrWhiteSpace(noticePolicyText) ? DefaultNoticePolicyText : noticePolicyText;
+        public string NoticeContinueText => string.IsNullOrWhiteSpace(noticeContinueText) ? DefaultNoticeContinueText : noticeContinueText;
 
         /// <summary>The privacy policy page for a platform: iOS's own while split, else the one for both.</summary>
         public string PrivacyPolicyUrl(bool ios) => ((ios && privacyPolicyUrlSplit ? privacyPolicyUrlIOS : privacyPolicyUrl) ?? "").Trim();

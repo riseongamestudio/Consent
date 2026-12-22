@@ -72,7 +72,11 @@ namespace RiseOn.Consent.Editor {
 
             using (var section = Section.Foldout("RiseOn.Consent.Appearance", "Notice appearance", "Only the pack's privacy notice can be customized. UMP and ATT keep their platform UI.", open: false)) {
                 if (section.Open) {
-                    root.Children[nameof(ConsentSettings.noticeViewPrefab)].Draw();
+                    DrawNoticeText(root, "Title", nameof(ConsentSettings.noticeTitle), ConsentSettings.DefaultNoticeTitle);
+                    DrawNoticeText(root, "Message", nameof(ConsentSettings.noticeMessage), ConsentSettings.DefaultNoticeMessage);
+                    DrawNoticeText(root, "Policy button", nameof(ConsentSettings.noticePolicyText), ConsentSettings.DefaultNoticePolicyText);
+                    DrawNoticeText(root, "Continue button", nameof(ConsentSettings.noticeContinueText), ConsentSettings.DefaultNoticeContinueText);
+                    root.Children[nameof(ConsentSettings.customNoticeView)].Draw();
                     root.Children[nameof(ConsentSettings.sortingOrder)].Draw();
                 }
             }
@@ -130,6 +134,12 @@ namespace RiseOn.Consent.Editor {
                 }
 
                 EditorGUILayout.EndHorizontal();
+            }
+
+            static void DrawNoticeText(InspectorProperty root, string name, string field, string fallback) {
+                var (label, value) = Row();
+                GUI.Label(label, new GUIContent(name, name + ": what players read on the privacy notice. {0} in the message is the product name."), Section.CutLabel);
+                DrawText(value, root.Children[field], fallback, "Back to Consent's text");
             }
 
             // What the Editor's stand-in does, per person, and a way back to a first launch.

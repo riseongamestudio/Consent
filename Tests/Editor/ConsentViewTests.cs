@@ -11,7 +11,7 @@ namespace RiseOn.Consent.Tests {
         public void DefaultsUseNativeNoticeAndSimulationOrder() {
             var settings = ScriptableObject.CreateInstance<ConsentSettings>();
             try {
-                Assert.That(settings.noticeViewPrefab, Is.Null);
+                Assert.That(settings.customNoticeView, Is.Null);
                 Assert.That(settings.sortingOrder, Is.EqualTo(31000));
             } finally {
                 Object.DestroyImmediate(settings);

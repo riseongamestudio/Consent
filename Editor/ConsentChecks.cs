@@ -55,14 +55,14 @@ namespace RiseOn.Consent.Editor {
             }
 
             var settings = ConsentSettingsProvider.Find();
-            if (settings.noticeViewPrefab) {
-                var prefab = settings.noticeViewPrefab;
+            if (settings.customNoticeView) {
+                var prefab = settings.customNoticeView;
                 var document = prefab.GetComponent<UnityEngine.UIElements.UIDocument>();
                 if (!UnityEditor.PrefabUtility.IsPartOfPrefabAsset(prefab) || prefab.transform.parent != null || !document || !document.enabled || !document.panelSettings || !prefab.enabled) {
-                    yield return new SettingsIssue(BuildTarget.NoTarget, true, "Notice view must be a prefab root with enabled ConsentNoticeView and UIDocument components, and PanelSettings.", fieldAsset: settings, fieldPath: nameof(ConsentSettings.noticeViewPrefab)).WithIdentity("notice.prefab", "notice", "Use a prefab root with enabled ConsentNoticeView, UIDocument and PanelSettings.");
+                    yield return new SettingsIssue(BuildTarget.NoTarget, true, "Custom Notice View must be a prefab root with enabled ConsentNoticeView and UIDocument components, and PanelSettings.", fieldAsset: settings, fieldPath: nameof(ConsentSettings.customNoticeView)).WithIdentity("notice.prefab", "notice", "Use a prefab root with enabled ConsentNoticeView, UIDocument and PanelSettings.");
                 }
                 if (prefab.GetComponentInChildren<UnityEngine.EventSystems.EventSystem>(true)) {
-                    yield return new SettingsIssue(BuildTarget.NoTarget, true, "Remove EventSystem from the notice prefab; UI Toolkit uses the scene's input setup.", fieldAsset: settings, fieldPath: nameof(ConsentSettings.noticeViewPrefab)).WithIdentity("notice.event-system", "notice", "Remove EventSystem from the Consent notice prefab.");
+                    yield return new SettingsIssue(BuildTarget.NoTarget, true, "Remove EventSystem from the notice prefab; UI Toolkit uses the scene's input setup.", fieldAsset: settings, fieldPath: nameof(ConsentSettings.customNoticeView)).WithIdentity("notice.event-system", "notice", "Remove EventSystem from the Consent notice prefab.");
                 }
             }
 

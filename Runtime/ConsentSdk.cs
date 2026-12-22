@@ -28,6 +28,15 @@ namespace RiseOn.Consent {
         /// <summary>Unity's thread. The player changed their choices in the privacy options form; the argument is the new <see cref="State"/>.</summary>
         public static event Action<ConsentState> StateChanged;
 
+        private static string noticeTitle, noticeMessage, noticePolicyText, noticeContinueText;
+
+        /// <summary>The words of the privacy notice. A game in another language assigns them before Boot; null goes back to Project Settings > RiseOn > Consent.</summary>
+        public static string NoticeTitle { get => noticeTitle ?? Settings.NoticeTitle; set => noticeTitle = value; }
+        /// <summary><c>{0}</c> is the product name.</summary>
+        public static string NoticeMessage { get => noticeMessage ?? Settings.NoticeMessage; set => noticeMessage = value; }
+        public static string NoticePolicyText { get => noticePolicyText ?? Settings.NoticePolicyText; set => noticePolicyText = value; }
+        public static string NoticeContinueText { get => noticeContinueText ?? Settings.NoticeContinueText; set => noticeContinueText = value; }
+
         /// <summary>The privacy policy page of Project Settings > RiseOn > Consent for the running platform; in the Editor, the build target's.</summary>
         public static string PrivacyPolicyUrl => Settings.PrivacyPolicyUrl(IsIOS);
 
@@ -115,6 +124,7 @@ namespace RiseOn.Consent {
             settings     = null;
             State        = null;
             StateChanged = null;
+            noticeTitle  = noticeMessage = noticePolicyText = noticeContinueText = null;
         }
 
         private static void Run() {
@@ -207,9 +217,9 @@ namespace RiseOn.Consent {
                     return state;
 
                     static async UniTask ShowNoticeAsync(IConsentPlatform platform) {
-                        var notice = new ConsentNotice("Privacy Policy", $"To play {Application.productName}, please confirm that you have read our Privacy Policy. It explains how the game and its ad partners collect and use your data.", "Read Privacy Policy", "Continue", PrivacyPolicyUrl);
-                        if (Settings.noticeViewPrefab) {
-                            await ConsentNoticeHost.ShowAsync(Settings.noticeViewPrefab, notice, Settings.sortingOrder);
+                        var notice = new ConsentNotice(NoticeTitle, NoticeMessage.Replace("{0}", Application.productName), NoticePolicyText, NoticeContinueText, PrivacyPolicyUrl);
+                        if (Settings.customNoticeView) {
+                            await ConsentNoticeHost.ShowAsync(Settings.customNoticeView, notice, Settings.sortingOrder);
                             return;
                         }
 

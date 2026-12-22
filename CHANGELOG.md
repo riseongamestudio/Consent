@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+- **Breaking:** the settings field "View Custom" is now "Custom Notice View" (`customNoticeView`); assign it again.
+- The notice's title, message and buttons can be changed: on the settings page, or with `ConsentSdk.NoticeTitle`, `NoticeMessage`, `NoticePolicyText` and `NoticeContinueText`.
 - **Breaking:** needs RiseOn.Bootstrap 7, whose boot steps return `UniTask`.
 - **Breaking:** `ConsentFlow` is gone; everything it had is on `ConsentSdk`, with `IsReady` for a completed flow.
 - **Breaking:** `WaitUntilCompleteAsync` is removed: `await ConsentSdk.Boot.WhenReady(token)` and check `ConsentSdk.IsReady`.
