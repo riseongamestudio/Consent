@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - No App Open ad follows the consent form, the notice or the tracking prompt.
+- The link to Bootstrap is the shared one, in the same place on every settings page.
 
 ## [7.0.22] - 2026-12-20
 

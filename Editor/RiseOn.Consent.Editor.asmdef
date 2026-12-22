@@ -2,6 +2,7 @@
   "name": "RiseOn.Consent.Editor",
   "rootNamespace": "RiseOn.Consent.Editor",
   "references": [
+    "RiseOn.Bootstrap.Editor",
     "RiseOn.Consent",
     "RiseOn.Core.Editor",
     "UnityEngine.UI",
