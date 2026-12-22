@@ -67,15 +67,23 @@ Consent settings are direct authoring assets; there is no separate apply operati
 
 ```csharp
 using RiseOn.Consent;
+using UnityEngine;
+using UnityEngine.UI;
 
-await ConsentSdk.Boot.WhenReady();
-if (ConsentSdk.IsReady && ConsentSdk.State.Value.PrivacyOptionsRequired)
-    privacyButton.Show();
+public sealed class PrivacyButton : MonoBehaviour {
+    [SerializeField] private Button privacyButton;
 
-// The button's click:
-var shown = await ConsentSdk.ShowPrivacyOptionsAsync();
-if (!shown.IsSuccess)
-    Debug.LogWarning(shown);
+    private async void Start() {
+        await ConsentSdk.Boot.WhenReady();
+        privacyButton.gameObject.SetActive(ConsentSdk.IsReady && ConsentSdk.State.Value.PrivacyOptionsRequired);
+        privacyButton.onClick.AddListener(OpenPrivacyOptions);
+    }
+
+    private async void OpenPrivacyOptions() {
+        var shown = await ConsentSdk.ShowPrivacyOptionsAsync();
+        if (!shown.IsSuccess) Debug.LogWarning(shown);
+    }
+}
 ```
 
 Use `ConsentSdk.ShowPrivacyOptionsAsync()` for the change-selection action and `ConsentSdk.OpenPrivacyPolicy()` for the policy action.
