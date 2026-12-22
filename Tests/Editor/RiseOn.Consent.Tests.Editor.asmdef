@@ -2,6 +2,7 @@
   "name": "RiseOn.Consent.Tests.Editor",
   "references": [
     "RiseOn.Consent",
+    "RiseOn.Core",
     "UniTask",
     "UnityEngine.UI",
     "RiseOn.Consent.Editor",

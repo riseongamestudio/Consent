@@ -43,7 +43,7 @@ The source repository is `https://github.com/riseongamestudio/Consent.git`.
 
 ## Headless Core actions
 
-The package registers offline typed actions for project-owned Consent configuration. They never open UMP/native consent UI, call `ConsentFlow`, access a device, use network services or invent app IDs/secrets:
+The package registers offline typed actions for project-owned Consent configuration. They never open UMP/native consent UI, call `ConsentSdk.ShowPrivacyOptionsAsync`, access a device, use network services or invent app IDs/secrets:
 
 - `consent.settings.create` creates the Resources settings asset when absent and refuses occupied paths.
 - `consent.settings.validate` validates the current settings and installed adapter configuration without writing.
@@ -59,21 +59,31 @@ Consent settings are direct authoring assets; there is no separate apply operati
 ```csharp
 using RiseOn.Consent;
 
-var result = await ConsentSdk.Boot.WhenReady();
-if (result.Outcome is BootOutcome.Succeeded or BootOutcome.Degraded)
-{
-    var state = await ConsentFlow.WaitUntilCompleteAsync();
-    if (state.PrivacyOptionsRequired)
-        privacyButton.Show();
-}
+await ConsentSdk.Boot.WhenReady();
+if (ConsentSdk.IsReady && ConsentSdk.State.Value.PrivacyOptionsRequired)
+    privacyButton.Show();
+
+// The button's click:
+var shown = await ConsentSdk.ShowPrivacyOptionsAsync();
+if (!shown.IsSuccess)
+    Debug.LogWarning(shown);
 ```
 
-Use `ConsentFlow.ShowPrivacyOptionsAsync()` for the change-selection action and `ConsentFlow.OpenPrivacyPolicy()` for the policy action.
+Use `ConsentSdk.ShowPrivacyOptionsAsync()` for the change-selection action and `ConsentSdk.OpenPrivacyPolicy()` for the policy action.
+
+## Errors
+
+| Code | Meaning | What to do |
+|---|---|---|
+| Changed, Unchanged | The form closed; both are successes | Read `ConsentSdk.State`, or listen to `StateChanged` |
+| NotReady | Consent has not completed | Add `ConsentSdk.Boot` to the boot profile and check its result |
+| Unsupported | Not Android or iOS | Show the button only while `PrivacyOptionsRequired` is true |
+| Busy | The form is already open | Wait for the first call to finish |
+| Failed | The form failed or the stored choices cannot be read | Try again; check `Error.Exception` and the AdMob Privacy & messaging setup |
 
 ## Components
 
-- `ConsentSdk.Boot` exposes the Bootstrap step.
-- `ConsentFlow` exposes the current state, completion task, privacy options, policy action, and change notifications.
+- `ConsentSdk` exposes the Bootstrap step, readiness, the current state, privacy options, the policy action, and change notifications.
 - `ConsentState` exposes consent and tracking decisions.
 - `ConsentNoticeView` provides the optional UI Toolkit notice view.
 

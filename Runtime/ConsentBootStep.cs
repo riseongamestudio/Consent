@@ -5,11 +5,6 @@ using RiseOn.Bootstrap;
 using UnityEngine;
 
 namespace RiseOn.Consent {
-    public static class ConsentSdk {
-        internal static readonly ConsentBootStep boot = new();
-        public static BootStep Boot => boot;
-    }
-
     internal enum ConsentBootStage { Request }
 
     internal sealed class ConsentBootStep : BootStep {
@@ -29,7 +24,7 @@ namespace RiseOn.Consent {
                 context?.Begin(ConsentBootStage.Request);
                 context?.Indeterminate();
 
-                var result = await ConsentFlow.StartAsync(token);
+                var result = await ConsentSdk.StartAsync(token);
 
                 return result switch {
                     ConsentUnsupported => BootResult.NotApplicable("Consent supports Android and iOS only", postcondition: true),

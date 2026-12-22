@@ -3,6 +3,9 @@
 ## [Unreleased]
 
 - **Breaking:** needs RiseOn.Bootstrap 7, whose boot steps return `UniTask`.
+- **Breaking:** `ConsentFlow` is gone; everything it had is on `ConsentSdk`, with `IsReady` for a completed flow.
+- **Breaking:** `WaitUntilCompleteAsync` is removed: `await ConsentSdk.Boot.WhenReady(token)` and check `ConsentSdk.IsReady`.
+- **Breaking:** `ShowPrivacyOptionsAsync` returns `Result<ConsentCode>` and takes a `CancellationToken`; it waits for Boot instead of throwing, and a failed or unreadable form is `Failed`.
 - No App Open ad follows the consent form, the notice or the tracking prompt.
 - The link to Bootstrap is the shared one, in the same place on every settings page.
 - The Android library compiles with the game's own SDK version, so a fresh Unity install needs no extra Android platform.

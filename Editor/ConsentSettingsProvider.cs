@@ -15,7 +15,7 @@ namespace RiseOn.Consent.Editor {
 
         private static readonly SettingsTree tree = new();
 
-        private static readonly GUIContent privacyPolicy = new("Privacy policy URL", "The page the game's privacy button opens (ConsentFlow.OpenPrivacyPolicy) and the privacy notice links; RiseOn's until changed.");
+        private static readonly GUIContent privacyPolicy = new("Privacy policy URL", "The page the game's privacy button opens (ConsentSdk.OpenPrivacyPolicy) and the privacy notice links; RiseOn's until changed.");
 
         // EditorPrefs keeps the kind plus one, 0 for none.
         private static readonly (string Name, int Value)[] failures = {
@@ -147,7 +147,7 @@ namespace RiseOn.Consent.Editor {
                 EditorGUI.LabelField(label, new GUIContent("Editor choices", "The Editor keeps the choices made in its stand-in dialogs across Play sessions, as a device does; reset them to play a first launch again."));
                 if (GUI.Button(value, "Reset")) {
                     foreach (var key in ConsentPlatform.EditorChoiceKeys) PlayerPrefs.DeleteKey(key);
-                    PlayerPrefs.DeleteKey(ConsentFlow.NoticeShownKey);
+                    PlayerPrefs.DeleteKey(ConsentSdk.NoticeShownKey);
                     PlayerPrefs.Save();
                 }
             }

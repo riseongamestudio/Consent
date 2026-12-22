@@ -1,12 +1,16 @@
 ﻿using System;
 using System.Reflection;
 using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
+using Cysharp.Threading.Tasks;
+using RiseOn.Bootstrap;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
 
 namespace RiseOn.Consent.Tests {
-    internal sealed class ConsentFlowTests {
+    internal sealed class ConsentSdkTests {
         private IConsentPlatform previous;
         private ConsentSettings settings;
         private Platform platform;
@@ -16,7 +20,7 @@ namespace RiseOn.Consent.Tests {
             previous = ConsentPlatform.Installed;
             Reset();
             settings = ScriptableObject.CreateInstance<ConsentSettings>();
-            typeof(ConsentFlow).GetField("settings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
+            typeof(ConsentSdk).GetField("settings", BindingFlags.Static | BindingFlags.NonPublic)!.SetValue(null, settings);
             platform = new Platform();
             ConsentPlatform.Install(platform);
         }
@@ -40,7 +44,7 @@ namespace RiseOn.Consent.Tests {
             } else {
                 platform.CanRequestAds = false;
                 platform.RequestError = new ConsentException(ConsentErrorKind.Network, "SDK diagnostic details");
-                LogAssert.Expect(LogType.Error, new Regex("ConsentFlow: UMP failed.*waiting for a retry"));
+                LogAssert.Expect(LogType.Error, new Regex("ConsentSdk: UMP failed.*waiting for a retry"));
             }
             var result = await step.ExecuteAsync(context, default);
             Assert.That(result.Outcome, Is.EqualTo(RiseOn.Bootstrap.BootOutcome.Failed));
@@ -57,9 +61,60 @@ namespace RiseOn.Consent.Tests {
         }
 
         [Test]
-        public void ConsumerBeforeBootFailsImmediately() {
-            Assert.Throws<InvalidOperationException>(() => ConsentFlow.WaitUntilCompleteAsync());
-            Assert.That(ConsentFlow.State, Is.Null);
+        public async Task CallBeforeReadyWaitsForBootAndCancelingEndsOnlyTheWait() {
+            using var source = new CancellationTokenSource();
+            var waiting = ConsentSdk.ShowPrivacyOptionsAsync(source.Token).AsTask();
+            Assert.That(waiting.IsCompleted, Is.False);
+            source.Cancel();
+            Exception error = null;
+            try { await waiting; } catch (Exception caught) { error = caught; }
+            Assert.That(error, Is.InstanceOf<OperationCanceledException>());
+            Assert.That(ConsentSdk.IsReady, Is.False);
+            Assert.That(platform.FormsShown, Is.Zero);
+        }
+
+        [Test]
+        public async Task CallBeforeReadyReturnsNotReadyWhenBootDoesNotSucceed() {
+            var waiting = ConsentSdk.ShowPrivacyOptionsAsync().AsTask();
+            FinishBoot(BootResult.Canceled("test"));
+            var result = await waiting;
+            Assert.That(result.Code, Is.EqualTo(ConsentCode.NotReady));
+            Assert.That(result.Error.Message, Does.Contain("ConsentSdk.Boot"));
+        }
+
+        [Test]
+        public async Task SecondFormIsBusyAndACanceledWaitLeavesTheFirstFormOpen() {
+            await ConsentSdk.Boot.ExecuteAsync(null, default);
+            platform.HoldForm = true;
+            var changes = 0;
+            ConsentSdk.StateChanged += _ => changes++;
+            using var source = new CancellationTokenSource();
+            var first = ConsentSdk.ShowPrivacyOptionsAsync(source.Token).AsTask();
+            Assert.That((await ConsentSdk.ShowPrivacyOptionsAsync()).Code, Is.EqualTo(ConsentCode.Busy));
+            source.Cancel();
+            Exception error = null;
+            try { await first; } catch (Exception caught) { error = caught; }
+            Assert.That(error, Is.InstanceOf<OperationCanceledException>());
+            Assert.That((await ConsentSdk.ShowPrivacyOptionsAsync()).Code, Is.EqualTo(ConsentCode.Busy));
+            platform.CanRequestAds = false;
+            platform.Close(null);
+            Assert.That(changes, Is.EqualTo(1));
+            platform.HoldForm = false;
+            Assert.That((await ConsentSdk.ShowPrivacyOptionsAsync()).Code, Is.EqualTo(ConsentCode.Unchanged));
+            Assert.That(platform.FormsShown, Is.EqualTo(2));
+        }
+
+        [Test]
+        public async Task FormOutcomesAreCodes() {
+            await ConsentSdk.Boot.ExecuteAsync(null, default);
+            platform.CanRequestAds = false;
+            Assert.That((await ConsentSdk.ShowPrivacyOptionsAsync()).Code, Is.EqualTo(ConsentCode.Changed));
+            platform.FormError = new ConsentException(ConsentErrorKind.Internal, "form");
+            var failed = await ConsentSdk.ShowPrivacyOptionsAsync();
+            Assert.That(failed.Code, Is.EqualTo(ConsentCode.Failed));
+            Assert.That(failed.Error.Exception, Is.SameAs(platform.FormError));
+            ConsentPlatform.Install(null);
+            Assert.That((await ConsentSdk.ShowPrivacyOptionsAsync()).Code, Is.EqualTo(ConsentCode.Unsupported));
         }
 
         [UnityTest]
@@ -72,7 +127,7 @@ namespace RiseOn.Consent.Tests {
                 LogAssert.Expect(LogType.Exception, new Regex("FormatException: GPP:"));
                 var result = ConsentSdk.Boot.ExecuteAsync(null, default).GetAwaiter().GetResult();
                 Assert.That(result.Failure.Exception, Is.TypeOf<FormatException>());
-                Assert.Throws<FormatException>(() => ConsentFlow.WaitUntilCompleteAsync().GetAwaiter().GetResult());
+                Assert.That(ConsentSdk.IsReady, Is.False);
                 Reset();
                 GC.Collect();
                 GC.WaitForPendingFinalizers();
@@ -90,13 +145,13 @@ namespace RiseOn.Consent.Tests {
             platform.GppString = gpp;
             if (storedDecision) {
                 platform.RequestError = new ConsentException(ConsentErrorKind.Network, "Test UMP failure");
-                LogAssert.Expect(LogType.Error, new Regex("ConsentFlow: UMP failed.*going on with the decision stored"));
+                LogAssert.Expect(LogType.Error, new Regex("ConsentSdk: UMP failed.*going on with the decision stored"));
             }
             LogAssert.Expect(LogType.Exception, new Regex("FormatException: GPP:"));
             var result = await ConsentSdk.Boot.ExecuteAsync(null, default);
             Assert.That(result.Outcome, Is.EqualTo(RiseOn.Bootstrap.BootOutcome.Failed));
             Assert.That(result.Failure.Exception, Is.TypeOf<FormatException>());
-            Assert.That(ConsentFlow.State, Is.Null);
+            Assert.That(ConsentSdk.State, Is.Null);
         }
 
         [TestCase("!bad")]
@@ -104,21 +159,23 @@ namespace RiseOn.Consent.Tests {
         public async System.Threading.Tasks.Task InvalidPrivacyOptionsKeepsLastValidState(string gpp) {
             var result = await ConsentSdk.Boot.ExecuteAsync(null, default);
             Assert.That(result.Outcome, Is.EqualTo(RiseOn.Bootstrap.BootOutcome.Succeeded));
-            var state = await ConsentFlow.WaitUntilCompleteAsync();
+            var state = ConsentSdk.State;
             platform.GppString = gpp;
-            Assert.Throws<FormatException>(() => ConsentFlow.ShowPrivacyOptionsAsync().GetAwaiter().GetResult());
-            Assert.That(ConsentFlow.State, Is.EqualTo(state));
+            var shown = await ConsentSdk.ShowPrivacyOptionsAsync();
+            Assert.That(shown.Code, Is.EqualTo(ConsentCode.Failed));
+            Assert.That(shown.Error.Exception, Is.TypeOf<FormatException>());
+            Assert.That(ConsentSdk.State, Is.EqualTo(state));
         }
 
         [Test]
         public async System.Threading.Tasks.Task FreshFailureNeedsDecisionAndRetryCanSucceed() {
             platform.CanRequestAds = false;
             platform.RequestError = new ConsentException(ConsentErrorKind.Network, "offline");
-            LogAssert.Expect(LogType.Error, new Regex("ConsentFlow: UMP failed.*waiting for a retry"));
+            LogAssert.Expect(LogType.Error, new Regex("ConsentSdk: UMP failed.*waiting for a retry"));
             var failed = await ConsentSdk.Boot.ExecuteAsync(null, default);
             Assert.That(failed.Outcome, Is.EqualTo(RiseOn.Bootstrap.BootOutcome.Failed));
             Assert.That(failed.Failure.Actions, Is.EqualTo(new[] { RiseOn.Bootstrap.BootAction.Retry }));
-            Assert.Throws<ConsentException>(() => ConsentFlow.WaitUntilCompleteAsync().GetAwaiter().GetResult());
+            Assert.That(ConsentSdk.IsReady, Is.False);
             platform.RequestError = null;
             platform.CanRequestAds = true;
             var retry = await ConsentSdk.Boot.RecoverAsync(RiseOn.Bootstrap.BootAction.Retry, null, default);
@@ -128,7 +185,7 @@ namespace RiseOn.Consent.Tests {
         [Test]
         public async System.Threading.Tasks.Task StoredDecisionReportsDegradedWithSource() {
             platform.RequestError = new ConsentException(ConsentErrorKind.Network, "offline");
-            LogAssert.Expect(LogType.Error, new Regex("ConsentFlow: UMP failed.*going on with the decision stored"));
+            LogAssert.Expect(LogType.Error, new Regex("ConsentSdk: UMP failed.*going on with the decision stored"));
             var result = await ConsentSdk.Boot.ExecuteAsync(null, default);
             Assert.That(result.Outcome, Is.EqualTo(RiseOn.Bootstrap.BootOutcome.Degraded));
             Assert.That(result.Source, Does.Contain("stored decision"));
@@ -153,14 +210,20 @@ namespace RiseOn.Consent.Tests {
         [Test]
         public async System.Threading.Tasks.Task MissingSupportedBootstrapFailsBoot() {
             ConsentPlatform.Install(null);
-            LogAssert.Expect(LogType.Exception, new Regex("InvalidOperationException: ConsentFlow: no platform bootstrap installed"));
+            LogAssert.Expect(LogType.Exception, new Regex("InvalidOperationException: ConsentSdk: no platform bootstrap installed"));
             var result = await ConsentSdk.Boot.ExecuteAsync(null, default);
             Assert.That(result.Outcome, Is.EqualTo(RiseOn.Bootstrap.BootOutcome.Failed));
-            Assert.That(ConsentFlow.State, Is.Null);
+            Assert.That(ConsentSdk.State, Is.Null);
         }
 
         private static void Reset() {
-            typeof(ConsentFlow).GetMethod("ResetStatics", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, null);
+            typeof(ConsentSdk).GetMethod("ResetStatics", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, null);
+            typeof(BootStep).GetMethod("ResetSession", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(ConsentSdk.Boot, null);
+        }
+
+        // What a boot session does when the step ends; ExecuteAsync alone publishes nothing.
+        private static void FinishBoot(BootResult result) {
+            typeof(BootStep).GetMethod("SetReady", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(ConsentSdk.Boot, new object[] { result });
         }
 
         private sealed class Platform : IConsentPlatform {
@@ -178,8 +241,15 @@ namespace RiseOn.Consent.Tests {
                 done(RequestError);
             }
 
+            public bool HoldForm { get; set; }
+            public int FormsShown { get; private set; }
+            public ConsentException FormError { get; set; }
+            public Action<ConsentException> Close { get; private set; }
+
             public void ShowPrivacyOptions(Action<ConsentException> done) {
-                done(null);
+                FormsShown++;
+                Close = done;
+                if (!HoldForm) done(FormError);
             }
 
             public void RequestTracking(Action<TrackingStatus> done) {

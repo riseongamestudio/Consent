@@ -6,18 +6,21 @@ using Cysharp.Threading.Tasks;
 using UnityEngine;
 
 namespace RiseOn.Consent {
-    /// <summary>Consumer state for the pack startup owned by its Bootstrap step.</summary>
-    public static class ConsentFlow {
+    /// <summary>Everything a game calls: the consent its Bootstrap step collected, and the ways to change and explain it.</summary>
+    public static class ConsentSdk {
+        internal static readonly ConsentBootStep boot = new();
+        public static BootStep Boot => boot;
+
         // PlayerPrefs; the settings page's Reset deletes it in the Editor.
         internal const string NoticeShownKey = "RiseOn.Consent.NoticeShown";
 
-        private static UniTaskCompletionSource<ConsentState> completion = new();
-        private static Attempt                               current    = new();
-        private static ConsentSettings                       settings;
-
-        private static bool started;
+        private static Attempt         current = new();
+        private static ConsentSettings settings;
 
         private static ConsentSettings Settings => settings ? settings : settings = ConsentSettings.Load();
+
+        /// <summary>Whether the flow completed and <see cref="State"/> can be read.</summary>
+        public static bool IsReady => State != null;
 
         /// <summary>What the flow learned; null until it completes.</summary>
         public static ConsentState? State { get; private set; }
@@ -35,58 +38,69 @@ namespace RiseOn.Consent {
 
         private static bool IsIOS => Application.platform is RuntimePlatform.IPhonePlayer || Application.isEditor && ConsentPlatform.EditorAsIOS;
 
-        /// <summary>Completes on Unity's thread with the state once the flow completes, at once if it has.</summary>
-        public static UniTask<ConsentState> WaitUntilCompleteAsync() {
-            if (!started) throw new InvalidOperationException("Run ConsentSdk.Boot first.");
-            return ReadCompletionAsync(current, completion);
-
-            static async UniTask<ConsentState> ReadCompletionAsync(Attempt attempt, UniTaskCompletionSource<ConsentState> completed) {
-                var result = await attempt.Result.Task;
-                if (result is ConsentFailed failed) throw failed.Error;
-                return await completed.Task;
-            }
-        }
-
         /// <summary>
-        /// Opens the form again for the player to change their choices; raises <see cref="StateChanged"/> when they did.<br/>
-        /// Throws before the flow completes, on a platform the flow does not run on, and throws the <see cref="ConsentException"/> when the form fails.<br/>
-        /// Concurrent calls throw InvalidOperationException; a superseded attempt throws OperationCanceledException.
-        /// Invalid GPP data throws <see cref="FormatException"/> and leaves the previous state unchanged.
+        /// Opens the form again for the player to change their choices, after waiting for Boot; <see cref="StateChanged"/> is raised when they did.<br/>
+        /// <see cref="ConsentCode.Changed"/> and <see cref="ConsentCode.Unchanged"/> are successes. A failed form, or choices that cannot be read, are
+        /// <see cref="ConsentCode.Failed"/> and leave the previous state.<br/>
+        /// Canceling ends only this wait: an open form stays. A superseded Boot attempt throws <see cref="OperationCanceledException"/>.
         /// </summary>
-        public static async UniTask ShowPrivacyOptionsAsync() {
-            if (State == null) throw new InvalidOperationException($"{nameof(ConsentFlow)}: the privacy options form needs the flow to complete first");
+        public static async UniTask<Result<ConsentCode>> ShowPrivacyOptionsAsync(CancellationToken token = default) {
+            token.ThrowIfCancellationRequested();
+            if (!IsReady) {
+                // Boot throws when it is not part of the running startup; that is reported like any boot that did not succeed.
+                try { await Boot.WhenReady(token); } catch (InvalidOperationException) { }
+                if (!IsReady) return Failure(ConsentCode.NotReady, "Consent has not completed, so there is no form to show. Add ConsentSdk.Boot to the boot profile and check its result.");
+            }
 
             var attempt = current;
             EnsureCurrent(attempt);
-            if (attempt.PrivacyOptionsOpen) throw new InvalidOperationException("A privacy options form is already open.");
-            var platform = ConsentPlatform.Installed ?? throw new PlatformNotSupportedException($"{nameof(ConsentFlow)}: no privacy options form on {Application.platform}");
+            var platform = ConsentPlatform.Installed;
+            if (platform == null) return Failure(ConsentCode.Unsupported, "The privacy options form runs on Android and iOS only. Show the button only while ConsentSdk.State.PrivacyOptionsRequired is true.");
+            if (attempt.PrivacyOptionsOpen) return Failure(ConsentCode.Busy, "The privacy options form is already open. Wait for the first call to finish.");
+
             attempt.PrivacyOptionsOpen = true;
-            using var leave = PlannedLeave.Begin();
-            try {
-                var closed = new UniTaskCompletionSource<ConsentException>();
-                platform.ShowPrivacyOptions(error => closed.TrySetResult(error));
+            return await ShowFormAsync(platform, attempt).AttachExternalCancellation(token);
 
-                var error = await closed.Task;
-                await UniTask.SwitchToMainThread();
-                EnsureCurrent(attempt);
-                if (error != null) throw error;
+            // Runs to the end even when the caller stops waiting, as the form stays open.
+            static async UniTask<Result<ConsentCode>> ShowFormAsync(IConsentPlatform platform, Attempt attempt) {
+                using var leave = PlannedLeave.Begin();
+                try {
+                    ConsentState state;
+                    try {
+                        var closed = new UniTaskCompletionSource<ConsentException>();
+                        platform.ShowPrivacyOptions(error => closed.TrySetResult(error));
 
-                var state = Read(platform);
-                if (state.Equals(State.Value)) return;
+                        var error = await closed.Task;
+                        await UniTask.SwitchToMainThread();
+                        EnsureCurrent(attempt);
+                        if (error != null) return Failed(error);
 
-                State = state;
-                StateChanged?.Invoke(state);
-            } finally {
-                attempt.PrivacyOptionsOpen = false;
+                        state = Read(platform);
+                    } catch (Exception error) when (error is not OperationCanceledException) {
+                        return Failed(error);
+                    }
+
+                    if (state.Equals(State.Value)) return Result<ConsentCode>.Success(ConsentCode.Unchanged);
+
+                    State = state;
+                    StateChanged?.Invoke(state);
+                    return Result<ConsentCode>.Success(ConsentCode.Changed);
+                } finally {
+                    attempt.PrivacyOptionsOpen = false;
+                }
+
+                static Result<ConsentCode> Failed(Exception error) =>
+                    Failure(ConsentCode.Failed, $"The privacy options form failed: {error.Message}. Try again; if it repeats, check Error.Exception and the AdMob Privacy & messaging setup.", error);
             }
+
+            static Result<ConsentCode> Failure(ConsentCode code, string message, Exception exception = null) =>
+                Result<ConsentCode>.Failure(code, new ResultError(nameof(ShowPrivacyOptionsAsync), message, exception: exception));
         }
 
         internal static async UniTask<ConsentResult> StartAsync(CancellationToken token) {
             token.ThrowIfCancellationRequested();
-            started = true;
             State = null;
             current = new Attempt { Token = token };
-            completion = new();
             var attempt = current;
             try {
                 Run();
@@ -97,8 +111,6 @@ namespace RiseOn.Consent {
         // Static state outlives a play session when the Editor skips the domain reload.
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         internal static void ResetStatics() {
-            started = false;
-            completion   = new UniTaskCompletionSource<ConsentState>();
             current      = new Attempt();
             settings     = null;
             State        = null;
@@ -106,10 +118,9 @@ namespace RiseOn.Consent {
         }
 
         private static void Run() {
-            started = true;
             var platform = ConsentPlatform.Installed;
             if (platform == null && (Application.isEditor || Application.platform is RuntimePlatform.Android or RuntimePlatform.IPhonePlayer)) {
-                var error = new InvalidOperationException($"{nameof(ConsentFlow)}: no platform bootstrap installed for {Application.platform}");
+                var error = new InvalidOperationException($"{nameof(ConsentSdk)}: no platform bootstrap installed for {Application.platform}");
                 current.Result.TrySetException(error);
                 Debug.LogException(error);
                 return;
@@ -117,11 +128,10 @@ namespace RiseOn.Consent {
 
             if (platform == null) {
                 // Nobody can be asked, so nothing is allowed; the privacy button stays hidden, as there is no form behind it.
-                Debug.LogError($"{nameof(ConsentFlow)}: the consent flow does not run on {Application.platform}, only on Android and iOS; it completes with nothing allowed");
+                Debug.LogError($"{nameof(ConsentSdk)}: the consent flow does not run on {Application.platform}, only on Android and iOS; it completes with nothing allowed");
                 var state = new ConsentState(gdprApplies: false, canRequestAds: false, hasUserConsent: false, trackingStatus: TrackingStatus.Denied, doNotSell: true
                                            , childDirected: Settings.ChildDirected, privacyOptionsRequired: false);
                 State = state;
-                completion.TrySetResult(state);
                 current.Result.TrySetResult(new ConsentUnsupported(state));
                 return;
             }
@@ -147,11 +157,11 @@ namespace RiseOn.Consent {
 
                 // UMP keeps the last launch's status: with a decision there, Google says to go on and request ads.
                 if (platform.CanRequestAds) {
-                    Debug.LogError($"{nameof(ConsentFlow)}: UMP failed ({error.Kind}: {error.Message}); going on with the decision stored by an earlier launch");
+                    Debug.LogError($"{nameof(ConsentSdk)}: UMP failed ({error.Kind}: {error.Message}); going on with the decision stored by an earlier launch");
                     return new ConsentDegraded(await CompleteAsync(platform, attempt), error);
                 }
 
-                Debug.LogError($"{nameof(ConsentFlow)}: UMP failed ({error.Kind}: {error.Message}) and no decision is stored; waiting for a retry");
+                Debug.LogError($"{nameof(ConsentSdk)}: UMP failed ({error.Kind}: {error.Message}) and no decision is stored; waiting for a retry");
                 return new ConsentFailed(error);
 
                 static async UniTask<ConsentException> RequestAsync(IConsentPlatform platform, Attempt attempt) {
@@ -193,8 +203,7 @@ namespace RiseOn.Consent {
                     var state = Read(platform);
 
                     State = state;
-                    Debug.Log($"{nameof(ConsentFlow)}: {state}");
-                    completion.TrySetResult(state);
+                    Debug.Log($"{nameof(ConsentSdk)}: {state}");
                     return state;
 
                     static async UniTask ShowNoticeAsync(IConsentPlatform platform) {

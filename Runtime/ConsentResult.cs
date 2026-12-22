@@ -1,6 +1,9 @@
 ﻿using System;
 
 namespace RiseOn.Consent {
+    /// <summary>The outcome of <see cref="ConsentSdk.ShowPrivacyOptionsAsync"/>. Changed and Unchanged are successes.</summary>
+    public enum ConsentCode { Changed, Unchanged, NotReady, Unsupported, Busy, Failed }
+
     internal abstract class ConsentResult {
         private protected ConsentResult() { }
     }
