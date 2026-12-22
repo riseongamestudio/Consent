@@ -22,7 +22,7 @@ namespace RiseOn.Consent.Tests {
 
         [UnitySetUp]
         public IEnumerator Setup() {
-            Assert.That(SettingsAssetUtility.FindPath<ConsentSettings>(ConsentSettings.ResourceName), Is.Null, "Run build checks in a clean test project without Consent settings.");
+            Assume.That(SettingsAssetUtility.FindPath<ConsentSettings>(ConsentSettings.ResourceName), Is.Null, "Runs only in a project without Consent settings.");
             root = "Assets/ConsentBuildChecks-" + Guid.NewGuid().ToString("N");
             Directory.CreateDirectory(root + "/Resources");
             AssetDatabase.Refresh();
