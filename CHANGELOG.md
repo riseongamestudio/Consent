@@ -5,6 +5,7 @@
 - **Breaking:** needs RiseOn.Bootstrap 7, whose boot steps return `UniTask`.
 - No App Open ad follows the consent form, the notice or the tracking prompt.
 - The link to Bootstrap is the shared one, in the same place on every settings page.
+- The Android library compiles with the game's own SDK version, so a fresh Unity install needs no extra Android platform.
 
 ## [7.0.22] - 2026-12-20
 
