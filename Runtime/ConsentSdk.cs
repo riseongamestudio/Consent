@@ -107,10 +107,10 @@ namespace RiseOn.Consent {
                 Result<ConsentCode>.Failure(code, new ResultError(nameof(ShowPrivacyOptionsAsync), message, exception: exception));
         }
 
-        internal static async UniTask<ConsentResult> StartAsync(CancellationToken token) {
+        internal static async UniTask<ConsentResult> StartAsync(CancellationToken token, Func<IDisposable> waitForPlayer = null) {
             token.ThrowIfCancellationRequested();
             State = null;
-            current = new Attempt { Token = token };
+            current = new Attempt { Token = token, WaitForPlayer = waitForPlayer };
             var attempt = current;
             try {
                 Run();
@@ -197,7 +197,7 @@ namespace RiseOn.Consent {
                     EnsureCurrent(attempt);
                     // In the GDPR regions UMP's form is the notice; elsewhere UMP shows none at launch.
                     if (!platform.GdprApplies && PlayerPrefs.GetInt(NoticeShownKey) == 0) {
-                        await ShowNoticeAsync(attempt.Token).AttachExternalCancellation(attempt.Token);
+                        using (attempt.WaitForPlayer?.Invoke()) await ShowNoticeAsync(attempt.Token).AttachExternalCancellation(attempt.Token);
                         EnsureCurrent(attempt);
                         PlayerPrefs.SetInt(NoticeShownKey, 1);
                         PlayerPrefs.Save();
@@ -206,7 +206,7 @@ namespace RiseOn.Consent {
                     if (platform.TrackingStatus is TrackingStatus.NotDetermined && !Settings.ChildDirected) {
                         var tracked = new UniTaskCompletionSource<TrackingStatus>();
                         platform.RequestTracking(status => tracked.TrySetResult(status));
-                        await tracked.Task.AttachExternalCancellation(attempt.Token);
+                        using (attempt.WaitForPlayer?.Invoke()) await tracked.Task.AttachExternalCancellation(attempt.Token);
                         await UniTask.SwitchToMainThread();
                     }
 
@@ -257,6 +257,7 @@ namespace RiseOn.Consent {
 
         private sealed class Attempt {
             public CancellationToken Token;
+            public Func<IDisposable> WaitForPlayer;
             public bool PrivacyOptionsOpen;
             public readonly UniTaskCompletionSource<ConsentResult> Result = new();
         }
