@@ -9,7 +9,14 @@ namespace RiseOn.Consent {
 
     internal sealed class ConsentBootStep : BootStep {
         public override BootStepSettings CreateDefaults() {
-            var result = new BootStepSettings { FailureTitle = "Privacy choices unavailable", FailureMessage = "We could not finish loading your privacy choices. Please check your connection and try again." };
+            var result = new BootStepSettings {
+                Options = new BootFailureOptions {
+                    OnFailure           = BootFailureAction.AskPlayer,
+                    Title               = "Can't connect",
+                    Message             = "The game needs to load your privacy choices. Check your internet connection and try again.",
+                    ContinueFromAttempt = 3
+                }
+            };
             result.Stages.Add(new("Request", "Reviewing privacy choices"));
 
             return result;
@@ -36,13 +43,8 @@ namespace RiseOn.Consent {
             } catch (OperationCanceledException) { return BootResult.Canceled("Consent startup canceled"); }
             catch (Exception error) { return Failure(error); }
         }
-        public override async UniTask<BootResult> RecoverAsync(BootAction action, BootContext context, CancellationToken token) {
-            if (action is not BootAction.Retry) throw new InvalidOperationException("This step only supports Retry.");
-            return await ExecuteAsync(context, token);
-        }
-        private BootResult Failure(Exception error) {
-            return BootResult.Failed(new BootFailure("RiseOn.Consent", error is ConsentException consent ? consent.Kind.ToString() : error.GetType().Name, "Request", CreateDefaults().FailureTitle, CreateDefaults().FailureMessage,
-                new[] { BootAction.Retry }, exception: error));
+        private static BootResult Failure(Exception error) {
+            return BootResult.Failed(new BootFailure("RiseOn.Consent", error is ConsentException consent ? consent.Kind.ToString() : error.GetType().Name, "Request", "Consent could not start", string.IsNullOrWhiteSpace(error.Message) ? error.GetType().Name : error.Message, exception: error));
         }
     }
 }

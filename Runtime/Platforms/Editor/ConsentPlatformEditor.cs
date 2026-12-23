@@ -103,7 +103,7 @@ namespace RiseOn.Consent.Platforms.Editor {
 
         internal static void ShowTracking(Action<TrackingStatus> onDone) {
             // iOS stops Unity while a system alert is up; the Editor's pause stands in for it.
-            ConsentEditorDialog.Show(DialogLook.IOSAlert, $"Allow “{Application.productName}” to track your activity across other companies’ apps and websites?", ConsentSettings.Load().TrackingPrompt, true
+            ConsentEditorDialog.Show($"Allow “{Application.productName}” to track your activity across other companies’ apps and websites?", ConsentSettings.Load().TrackingPrompt, true
               , new DialogChoice("Ask App Not to Track", () => AnswerTracking(false, onDone))
               , new DialogChoice("Allow", () => AnswerTracking(true, onDone)));
         }
@@ -113,18 +113,6 @@ namespace RiseOn.Consent.Platforms.Editor {
             PlayerPrefs.SetInt(TrackingKey, (int) status);
             PlayerPrefs.Save();
             onDone(status);
-        }
-
-        public void ShowNotice(string title, string message, string policyButton, string continueButton, string url, Action onContinued) {
-            if (Application.isBatchMode) {
-                onContinued();
-                return;
-            }
-
-            // The order and the preferred button of the platforms' own: the policy first, continue last.
-            ConsentEditorDialog.Show(ConsentPlatform.EditorAsIOS ? DialogLook.IOSAlert : DialogLook.AndroidAlert, title, message
-              , new DialogChoice(policyButton, () => Application.OpenURL(url), stays: true)
-              , new DialogChoice(continueButton, onContinued, preferred: true));
         }
 
         // Batch mode does not consent.

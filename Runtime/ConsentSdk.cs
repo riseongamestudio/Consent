@@ -2,6 +2,7 @@
 using System.Threading;
 using RiseOn.Bootstrap;
 using RiseOn.Core;
+using RiseOn.Core.PlatformKit;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 
@@ -196,7 +197,7 @@ namespace RiseOn.Consent {
                     EnsureCurrent(attempt);
                     // In the GDPR regions UMP's form is the notice; elsewhere UMP shows none at launch.
                     if (!platform.GdprApplies && PlayerPrefs.GetInt(NoticeShownKey) == 0) {
-                        await ShowNoticeAsync(platform).AttachExternalCancellation(attempt.Token);
+                        await ShowNoticeAsync(attempt.Token).AttachExternalCancellation(attempt.Token);
                         EnsureCurrent(attempt);
                         PlayerPrefs.SetInt(NoticeShownKey, 1);
                         PlayerPrefs.Save();
@@ -216,24 +217,22 @@ namespace RiseOn.Consent {
                     Debug.Log($"{nameof(ConsentSdk)}: {state}");
                     return state;
 
-                    static async UniTask ShowNoticeAsync(IConsentPlatform platform) {
+                    static async UniTask ShowNoticeAsync(CancellationToken token) {
                         var notice = new ConsentNotice(NoticeTitle, NoticeMessage.Replace("{0}", Application.productName), NoticePolicyText, NoticeContinueText, PrivacyPolicyUrl);
                         if (Settings.customNoticeView) {
                             await ConsentNoticeHost.ShowAsync(Settings.customNoticeView, notice, Settings.sortingOrder);
                             return;
                         }
 
-                        var continued = new UniTaskCompletionSource();
-                        platform.ShowNotice(
-                            title: notice.Title
-                          , message: notice.Message
-                          , policyButton: notice.PolicyButton
-                          , continueButton: notice.ContinueButton
-                          , url: notice.PolicyUrl
-                          , onContinued: () => continued.TrySetResult());
+                        // Nobody can answer in batch mode.
+                        if (Application.isBatchMode) return;
 
-                        await continued.Task;
-                        await UniTask.SwitchToMainThread();
+                        var request = new PlatformAlertRequest(notice.Title, notice.Message, new[] {
+                            new PlatformAlertAction(notice.PolicyButton, PlatformAlertActionStyle.Cancel)
+                          , new PlatformAlertAction(notice.ContinueButton)
+                        });
+                        // Any button closes the dialog, so it comes back after the policy until the player continues.
+                        while (await PlatformAlert.ShowAsync(request, token) is 0) Application.OpenURL(notice.PolicyUrl);
                     }
                 }
             }

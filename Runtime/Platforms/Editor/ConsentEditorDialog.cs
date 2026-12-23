@@ -4,30 +4,24 @@ using UnityEngine.UIElements;
 using UnityEngine.UIElements.Experimental;
 
 namespace RiseOn.Consent.Platforms.Editor {
-    internal enum DialogLook { IOSAlert, AndroidAlert }
-
     internal readonly struct DialogChoice {
         public readonly string Text;
         public readonly Action Picked;
-        public readonly bool Stays;
-        public readonly bool Preferred;
 
-        public DialogChoice(string text, Action picked, bool stays = false, bool preferred = false) {
+        public DialogChoice(string text, Action picked) {
             Text = text;
             Picked = picked;
-            Stays = stays;
-            Preferred = preferred;
         }
     }
 
-    /// <summary>Editor-only stand-ins; only the build's pack-owned notice has a prefab override.</summary>
+    /// <summary>Editor-only stand-ins for the dialogs of UMP and iOS.</summary>
     internal static class ConsentEditorDialog {
-        internal static void Show(DialogLook look, string title, string message, params DialogChoice[] choices) {
-            Show(look, title, message, false, choices);
+        internal static void Show(string title, string message, params DialogChoice[] choices) {
+            Show(title, message, false, choices);
         }
 
-        internal static void Show(DialogLook look, string title, string message, bool pause, params DialogChoice[] choices) {
-            var host = Create(title, message, look is DialogLook.IOSAlert ? "ios" : "android", pause);
+        internal static void Show(string title, string message, bool pause, params DialogChoice[] choices) {
+            var host = Create(title, message, "ios", pause);
             try {
                 foreach (var choice in choices) AddChoice(host, choice);
                 host.FocusFirst();
@@ -114,10 +108,8 @@ namespace RiseOn.Consent.Platforms.Editor {
         private static void AddChoice(ConsentEditorDialogHost host, DialogChoice choice) {
             var button = new Button(() => {
                 if (host.Closing) return;
-                if (choice.Stays) choice.Picked?.Invoke();
-                else host.Close(choice.Picked);
+                host.Close(choice.Picked);
             }) { text = choice.Text };
-            if (choice.Preferred) button.AddToClassList("preferred");
             host.Card.Add(button);
         }
     }

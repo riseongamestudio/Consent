@@ -32,11 +32,6 @@ namespace RiseOn.Consent {
 
         /// <summary>Shows the system prompt; <paramref name="onDone"/> may come on any thread.</summary>
         void RequestTracking(Action<TrackingStatus> onDone);
-
-        /// <summary>
-        /// The privacy notice as the platform's own dialog: its policy button opens <paramref name="url"/> and leaves the dialog up, and <paramref name="onContinued"/>, which may come on any thread, runs once the player continues.
-        /// </summary>
-        void ShowNotice(string title, string message, string policyButton, string continueButton, string url, Action onContinued);
     }
 
     internal static class ConsentPlatform {

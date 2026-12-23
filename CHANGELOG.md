@@ -1,5 +1,10 @@
 # Change log
 
+## [9.0.0] - 2026-12-23
+
+- **Breaking:** needs RiseOn.Bootstrap 9. What happens when the step fails is now chosen in the step's own settings on the Bootstrap page. By default the player is asked to try again, and may go on from the third failure.
+- The privacy notice uses RiseOn.Core.PlatformKit's dialog, with the policy button on the left on both platforms.
+
 ## [8.0.0] - 2026-12-23
 
 - **Breaking:** the settings field "View Custom" is now "Custom Notice View" (`customNoticeView`); assign it again.

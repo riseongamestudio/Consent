@@ -34,13 +34,12 @@ namespace RiseOn.Consent.Tests {
 
         [TestCase(false)]
         [TestCase(true)]
-        public async System.Threading.Tasks.Task FailureKeepsDefaultPlayerTextAndSdkDiagnostics(bool caughtException) {
+        public async System.Threading.Tasks.Task FailureKeepsSdkDiagnostics(bool caughtException) {
             var step = ConsentSdk.Boot;
-            var boot = step.CreateDefaults();
             RiseOn.Bootstrap.BootContext context = null;
             if (caughtException) {
                 // A context without a session makes Begin throw before the SDK runs.
-                context = (RiseOn.Bootstrap.BootContext)Activator.CreateInstance(typeof(RiseOn.Bootstrap.BootContext), System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic, null, new object[] { null, null }, null);
+                context = (RiseOn.Bootstrap.BootContext)Activator.CreateInstance(typeof(RiseOn.Bootstrap.BootContext), System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic, null, new object[] { null, null, System.Threading.CancellationToken.None }, null);
             } else {
                 platform.CanRequestAds = false;
                 platform.RequestError = new ConsentException(ConsentErrorKind.Network, "SDK diagnostic details");
@@ -48,16 +47,12 @@ namespace RiseOn.Consent.Tests {
             }
             var result = await step.ExecuteAsync(context, default);
             Assert.That(result.Outcome, Is.EqualTo(RiseOn.Bootstrap.BootOutcome.Failed));
-            Assert.That(result.Failure.Title, Is.EqualTo(boot.FailureTitle));
-            Assert.That(result.Failure.Message, Is.EqualTo(boot.FailureMessage));
+            Assert.That(result.Failure.CanRetry, Is.True);
             Assert.That(result.Failure.Domain, Is.EqualTo("RiseOn.Consent"));
             Assert.That(result.Failure.Phase, Is.EqualTo("Request"));
             Assert.That(result.Failure.Code, Is.EqualTo(caughtException ? nameof(NullReferenceException) : "Network"));
             Assert.That(result.Failure.Exception, Is.Not.Null);
-            Assert.That(result.Failure.Exception.Message, Is.Not.EqualTo(boot.FailureMessage));
-            Assert.That(result.Failure.Actions, Is.EqualTo(new[] { RiseOn.Bootstrap.BootAction.Retry }));
-
-
+            Assert.That(result.Failure.Message, Is.EqualTo(result.Failure.Exception.Message));
         }
 
         [Test]
@@ -174,11 +169,11 @@ namespace RiseOn.Consent.Tests {
             LogAssert.Expect(LogType.Error, new Regex("ConsentSdk: UMP failed.*waiting for a retry"));
             var failed = await ConsentSdk.Boot.ExecuteAsync(null, default);
             Assert.That(failed.Outcome, Is.EqualTo(RiseOn.Bootstrap.BootOutcome.Failed));
-            Assert.That(failed.Failure.Actions, Is.EqualTo(new[] { RiseOn.Bootstrap.BootAction.Retry }));
+            Assert.That(failed.Failure.CanRetry, Is.True);
             Assert.That(ConsentSdk.IsReady, Is.False);
             platform.RequestError = null;
             platform.CanRequestAds = true;
-            var retry = await ConsentSdk.Boot.RecoverAsync(RiseOn.Bootstrap.BootAction.Retry, null, default);
+            var retry = await ConsentSdk.Boot.ExecuteAsync(null, default);
             Assert.That(retry.Outcome, Is.EqualTo(RiseOn.Bootstrap.BootOutcome.Succeeded));
         }
 
@@ -254,10 +249,6 @@ namespace RiseOn.Consent.Tests {
 
             public void RequestTracking(Action<TrackingStatus> done) {
                 throw new InvalidOperationException("Tracking was already authorized");
-            }
-
-            public void ShowNotice(string title, string message, string policy, string proceed, string url, Action done) {
-                throw new InvalidOperationException("GDPR already supplied the notice");
             }
         }
     }

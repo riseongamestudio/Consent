@@ -30,7 +30,7 @@ namespace RiseOn.Consent.Tests {
         public IEnumerator NoticeWorksWithoutEventSystemAndOnlyCompletesOnce() {
             Assert.That(Object.FindObjectsByType<EventSystem>(), Is.Empty);
             var count = 0;
-            ConsentEditorDialog.Show(DialogLook.AndroidAlert, "Privacy Policy", "Notice", new DialogChoice("Continue", () => count++));
+            ConsentEditorDialog.Show("Privacy Policy", "Notice", new DialogChoice("Continue", () => count++));
             var host = Object.FindAnyObjectByType<ConsentEditorDialogHost>();
             yield return new WaitForSecondsRealtime(0.1f);
             Assert.That(host.GetComponent<UIDocument>().panelSettings.sortingOrder, Is.EqualTo(31000));
@@ -40,22 +40,6 @@ namespace RiseOn.Consent.Tests {
             yield return new WaitForSecondsRealtime(0.3f);
             Assert.That(count, Is.EqualTo(1));
             Assert.That(host == null, Is.True);
-        }
-
-        [UnityTest]
-        public IEnumerator PolicyActionKeepsNoticeOpenAndThemeUpdates() {
-            var count = 0;
-            ConsentEditorDialog.Show(DialogLook.IOSAlert, "Privacy Policy", "Notice", new DialogChoice("Read", () => count++, stays: true));
-            var host = Object.FindAnyObjectByType<ConsentEditorDialogHost>();
-            yield return new WaitForSecondsRealtime(0.1f);
-            Submit(host.Card.Q<Button>());
-            Assert.That(count, Is.EqualTo(1));
-            Assert.That(host.Closing, Is.False);
-            var root = host.GetComponent<UIDocument>().rootVisualElement;
-            root.EnableInClassList("riseon-dark", !ConsentTheme.IsDark);
-            root.EnableInClassList("riseon-light", ConsentTheme.IsDark);
-            // The public contract's theme is read from the Editor, not the build target.
-            Assert.That(ConsentTheme.IsDark, Is.EqualTo(UnityEditor.EditorGUIUtility.isProSkin));
         }
 
         [UnityTest]
@@ -79,7 +63,7 @@ namespace RiseOn.Consent.Tests {
 
         [UnityTest]
         public IEnumerator NavigationWrapsAndDialogSurvivesSceneUnload() {
-            ConsentEditorDialog.Show(DialogLook.AndroidAlert, "Notice", "Notice", new DialogChoice("First", () => { }, stays: true), new DialogChoice("Last", () => { }, stays: true));
+            ConsentEditorDialog.Show("Notice", "Notice", new DialogChoice("First", () => { }), new DialogChoice("Last", () => { }));
             var host = Object.FindAnyObjectByType<ConsentEditorDialogHost>();
             yield return new WaitForSecondsRealtime(0.1f);
             var buttons = host.Card.Query<Button>().ToList();
@@ -101,7 +85,7 @@ namespace RiseOn.Consent.Tests {
                 var module = system.GetComponent<InputSystemUIInputModule>();
                 module.AssignDefaultActions();
                 var actions = module.actionsAsset;
-                ConsentEditorDialog.Show(DialogLook.AndroidAlert, "Notice", "Notice", new DialogChoice("Continue", () => { }));
+                ConsentEditorDialog.Show("Notice", "Notice", new DialogChoice("Continue", () => { }));
                 yield return new WaitForSecondsRealtime(0.1f);
                 Assert.That(Object.FindObjectsByType<EventSystem>().Length, Is.EqualTo(1));
                 Assert.That(module.actionsAsset, Is.SameAs(actions));
@@ -178,10 +162,6 @@ namespace RiseOn.Consent.Tests {
             }
 
             public void RequestTracking(Action<TrackingStatus> done) {
-                throw new InvalidOperationException();
-            }
-
-            public void ShowNotice(string title, string message, string policy, string proceed, string url, Action done) {
                 throw new InvalidOperationException();
             }
         }

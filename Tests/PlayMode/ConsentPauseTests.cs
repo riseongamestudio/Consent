@@ -146,7 +146,7 @@ namespace RiseOn.Consent.Tests {
 
         [UnityTest]
         public IEnumerator FailingPopupSetupReleasesBothHandlesBeforeRethrowing() {
-            Assert.Throws<NullReferenceException>(() => ConsentEditorDialog.Show(DialogLook.IOSAlert, "Title", "Message", true, (DialogChoice[]) null));
+            Assert.Throws<NullReferenceException>(() => ConsentEditorDialog.Show("Title", "Message", true, (DialogChoice[]) null));
             AssertResumed();
             yield return null;
             Assert.That(Object.FindObjectsByType<ConsentEditorDialogHost>(), Is.Empty);
@@ -156,7 +156,7 @@ namespace RiseOn.Consent.Tests {
         public IEnumerator OtherSimulatedDialogsDoNotPause() {
             ConsentEditorDialog.Gdpr(() => { }, () => { });
             ConsentEditorDialog.UsStates(false, _ => { });
-            ConsentEditorDialog.Show(DialogLook.AndroidAlert, "Notice", "Message", new DialogChoice("Continue", () => { }));
+            ConsentEditorDialog.Show("Notice", "Message", new DialogChoice("Continue", () => { }));
             yield return null;
             AssertResumed();
         }
