@@ -5,7 +5,6 @@
     "RiseOn.Core",
     "RiseOn.Core.Pause",
     "UniTask",
-    "UnityEngine.UI",
     "RiseOn.Consent.Platforms.Editor",
     "Unity.InputSystem"
   ],

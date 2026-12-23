@@ -1,1 +1,3 @@
-# Contributing`r`n`r`nRun the pinned RiseOn package checks before every push.`r`n
+# Contributing
+
+Run the pinned RiseOn package checks before every push.

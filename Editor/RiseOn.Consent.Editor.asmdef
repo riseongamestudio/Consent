@@ -5,7 +5,6 @@
     "RiseOn.Bootstrap.Editor",
     "RiseOn.Consent",
     "RiseOn.Core.Editor",
-    "UnityEngine.UI",
     "RiseOn.Bootstrap"
   ],
   "includePlatforms": [
