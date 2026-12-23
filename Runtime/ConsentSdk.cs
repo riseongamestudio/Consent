@@ -190,6 +190,15 @@ namespace RiseOn.Consent {
                     var error = await requested.Task.AttachExternalCancellation(attempt.Token);
                     await UniTask.SwitchToMainThread();
                     EnsureCurrent(attempt);
+                    if (error != null || !platform.FormReady) return error;
+
+                    var closed = new UniTaskCompletionSource<ConsentException>();
+                    using (attempt.WaitForPlayer?.Invoke()) {
+                        platform.ShowForm(error => closed.TrySetResult(error));
+                        error = await closed.Task.AttachExternalCancellation(attempt.Token);
+                    }
+                    await UniTask.SwitchToMainThread();
+                    EnsureCurrent(attempt);
                     return error;
                 }
 

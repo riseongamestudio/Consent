@@ -236,6 +236,12 @@ namespace RiseOn.Consent.Tests {
                 done(RequestError);
             }
 
+            public bool FormReady => false;
+
+            public void ShowForm(Action<ConsentException> done) {
+                throw new InvalidOperationException("No form was loaded");
+            }
+
             public bool HoldForm { get; set; }
             public int FormsShown { get; private set; }
             public ConsentException FormError { get; set; }

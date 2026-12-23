@@ -152,6 +152,11 @@ namespace RiseOn.Consent.Tests {
             public string GppString => throw new InvalidOperationException();
             public string GppSectionIds => throw new InvalidOperationException();
             public TrackingStatus TrackingStatus => throw new InvalidOperationException();
+            public bool FormReady => throw new InvalidOperationException();
+
+            public void ShowForm(Action<ConsentException> done) {
+                throw new InvalidOperationException();
+            }
 
             public void Request(bool underAge, ConsentDebugGeography region, string[] ids, Action<ConsentException> done) {
                 throw new InvalidOperationException();

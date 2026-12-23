@@ -9,6 +9,8 @@ namespace RiseOn.Consent.Platforms.IOS {
 
         [DllImport("__Internal")] [return: MarshalAs(UnmanagedType.I1)] private static extern bool ROConsentIsDark();
         [DllImport("__Internal")] private static extern void ROConsentRequest([MarshalAs(UnmanagedType.I1)] bool tagForUnderAgeOfConsent, int debugGeography, string testDeviceHashedIds, IntPtr context, ErrorCallback callback);
+        [DllImport("__Internal")] [return: MarshalAs(UnmanagedType.I1)] private static extern bool ROConsentFormReady();
+        [DllImport("__Internal")] private static extern void ROConsentShowForm(IntPtr context, ErrorCallback callback);
         [DllImport("__Internal")] [return: MarshalAs(UnmanagedType.I1)] private static extern bool ROConsentCanRequestAds();
         [DllImport("__Internal")] [return: MarshalAs(UnmanagedType.I1)] private static extern bool ROConsentIsPrivacyOptionsRequired();
         [DllImport("__Internal")] [return: MarshalAs(UnmanagedType.I1)] private static extern bool ROConsentGDPRApplies();
@@ -21,6 +23,12 @@ namespace RiseOn.Consent.Platforms.IOS {
 
         public void Request(bool tagForUnderAgeOfConsent, ConsentDebugGeography debugGeography, string[] testDeviceHashedIds, Action<ConsentException> onDone) {
             ROConsentRequest(tagForUnderAgeOfConsent, (int)debugGeography, string.Join("\n", testDeviceHashedIds), Pin(onDone), OnError);
+        }
+
+        public bool FormReady => ROConsentFormReady();
+
+        public void ShowForm(Action<ConsentException> onClosed) {
+            ROConsentShowForm(Pin(onClosed), OnError);
         }
 
         public bool IsDark => ROConsentIsDark();

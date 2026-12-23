@@ -20,7 +20,10 @@ namespace RiseOn.Consent.Platforms.Editor {
 
         private ConsentDebugGeography region = ConsentDebugGeography.Other;
 
+        public bool FormReady { get; private set; }
+
         public void Request(bool tagForUnderAgeOfConsent, ConsentDebugGeography debugGeography, string[] testDeviceHashedIds, Action<ConsentException> onDone) {
+            FormReady = false;
             region = debugGeography is ConsentDebugGeography.EEA or ConsentDebugGeography.RegulatedUSState ? debugGeography : ConsentDebugGeography.Other;
 
             var failure = EditorPrefs.GetInt(ConsentPlatform.EditorFailureKey);
@@ -34,15 +37,16 @@ namespace RiseOn.Consent.Platforms.Editor {
                 PlayerPrefs.Save();
             } else if (PlayerPrefs.GetInt(DecidedKey) != 2) {
                 // Under the age of consent, UMP asks nothing and consent stays withheld.
-                if (!tagForUnderAgeOfConsent) {
-                    AskConsent(() => onDone(null));
-                    return;
-                }
-
-                Decide(false);
+                if (tagForUnderAgeOfConsent) Decide(false);
+                else FormReady = true;
             }
 
             onDone(null);
+        }
+
+        public void ShowForm(Action<ConsentException> onClosed) {
+            FormReady = false;
+            AskConsent(() => onClosed(null));
         }
 
         public bool IsDark => EditorGUIUtility.isProSkin;

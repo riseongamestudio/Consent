@@ -4,9 +4,15 @@ namespace RiseOn.Consent {
     /// <summary>The platform side of consent: Google's UMP as the CMP and, on iOS, App Tracking Transparency.</summary>
     internal interface IConsentPlatform {
         /// <summary>
-        /// Updates the consent info and shows the form where the law asks for it; <paramref name="onDone"/> gets the error, or null, and may come on any thread.
+        /// Updates the consent info and loads the form where the law asks for it; <paramref name="onDone"/> gets the error, or null, and may come on any thread.
         /// </summary>
         void Request(bool tagForUnderAgeOfConsent, ConsentDebugGeography debugGeography, string[] testDeviceHashedIds, Action<ConsentException> onDone);
+
+        /// <summary>Whether <see cref="Request"/> loaded a form the player has to answer.</summary>
+        bool FormReady { get; }
+
+        /// <summary>Shows the loaded form, once; <paramref name="onClosed"/> gets the error, or null, and may come on any thread.</summary>
+        void ShowForm(Action<ConsentException> onClosed);
 
         bool IsDark { get; }
 

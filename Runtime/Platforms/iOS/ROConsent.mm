@@ -4,6 +4,7 @@
 
 // Google's UMP and App Tracking Transparency for the C# consent flow. Calls hop to the main queue, as both ask.
 // UMP calls back there; ATT calls back on a queue of its own, so the C# side takes any thread.
+// Forms get no view controller: UMP then opens them over whatever is on top, and refuses a controller that already shows something.
 
 extern "C" UIViewController *UnityGetGLViewController(void);
 
@@ -50,6 +51,9 @@ static void ROConsentCallError(ROConsentErrorCallback callback, intptr_t context
     callback(context, ROConsentErrorKind(error), error.localizedDescription.UTF8String);
 }
 
+// The form a request loaded and the player has not seen. Main queue only.
+static UMPConsentForm *ROConsentForm;
+
 // Strings returned to C# must be malloc'ed: the marshaller frees them.
 static char *ROConsentCopy(NSString *text) {
     const char *utf8 = (text ?: @"").UTF8String;
@@ -74,6 +78,8 @@ extern "C" {
         NSString *ids = [NSString stringWithUTF8String:testDeviceHashedIds ?: ""];
 
         dispatch_async(dispatch_get_main_queue(), ^{
+            ROConsentForm = nil;
+
             UMPRequestParameters *parameters = [[UMPRequestParameters alloc] init];
             parameters.tagForUnderAgeOfConsent = tagForUnderAgeOfConsent;
 
@@ -90,9 +96,29 @@ extern "C" {
                     return;
                 }
 
-                [UMPConsentForm loadAndPresentIfRequiredFromViewController:UnityGetGLViewController() completionHandler:^(NSError *formError) {
-                    ROConsentCallError(callback, context, formError);
+                if (UMPConsentInformation.sharedInstance.consentStatus != UMPConsentStatusRequired) {
+                    ROConsentCallError(callback, context, nil);
+                    return;
+                }
+
+                [UMPConsentForm loadWithCompletionHandler:^(UMPConsentForm *form, NSError *loadError) {
+                    ROConsentForm = form;
+                    ROConsentCallError(callback, context, loadError);
                 }];
+            }];
+        });
+    }
+
+    bool ROConsentFormReady(void) {
+        return ROConsentForm != nil;
+    }
+
+    void ROConsentShowForm(intptr_t context, ROConsentErrorCallback callback) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            UMPConsentForm *form = ROConsentForm;
+            ROConsentForm = nil;
+            [form presentFromViewController:nil completionHandler:^(NSError *formError) {
+                ROConsentCallError(callback, context, formError);
             }];
         });
     }
@@ -125,7 +151,7 @@ extern "C" {
 
     void ROConsentShowPrivacyOptions(intptr_t context, ROConsentErrorCallback callback) {
         dispatch_async(dispatch_get_main_queue(), ^{
-            [UMPConsentForm presentPrivacyOptionsFormFromViewController:UnityGetGLViewController() completionHandler:^(NSError *formError) {
+            [UMPConsentForm presentPrivacyOptionsFormFromViewController:nil completionHandler:^(NSError *formError) {
                 ROConsentCallError(callback, context, formError);
             }];
         });

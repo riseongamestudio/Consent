@@ -18,6 +18,19 @@ namespace RiseOn.Consent.Platforms.Android {
             bridge.CallStatic("request", activity, tagForUnderAgeOfConsent, (int)debugGeography, testDeviceHashedIds, new Listener(onDone));
         }
 
+        public bool FormReady {
+            get {
+                using var bridge = new AndroidJavaClass(BridgeClass);
+                return bridge.CallStatic<bool>("isFormReady");
+            }
+        }
+
+        public void ShowForm(Action<ConsentException> onClosed) {
+            using var bridge   = new AndroidJavaClass(BridgeClass);
+            using var activity = Activity;
+            bridge.CallStatic("showForm", activity, new Listener(onClosed));
+        }
+
         public bool IsDark {
             get {
                 using var activity = Activity;

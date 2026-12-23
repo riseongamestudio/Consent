@@ -1,5 +1,12 @@
 # Change log
 
+## [9.0.1] - 2026-12-23
+
+- While Google's consent form is open, Bootstrap counts the step as waiting for the player, so a time limit on it does not run out. Loading the form still counts.
+- Android: the pack now asks for `androidx.core` 1.5.0 or newer, which Google's consent SDK needs but does not declare. A game without an ad SDK could get an older one and crash when the form opened.
+- iOS: the consent form and the privacy options form open over another popup that is already on screen. Before, Google's SDK refused and the step failed.
+- A startup attempt that was canceled or timed out while the form was loading no longer shows it afterwards.
+
 ## [9.0.0] - 2026-12-23
 
 - **Breaking:** needs RiseOn.Bootstrap 9. What happens when the step fails is now chosen in the step's own settings on the Bootstrap page. By default the player is asked to try again, and may go on from the third failure.

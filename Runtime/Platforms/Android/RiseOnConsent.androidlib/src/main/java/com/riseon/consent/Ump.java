@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import com.google.android.ump.ConsentDebugSettings;
+import com.google.android.ump.ConsentForm;
 import com.google.android.ump.ConsentInformation;
 import com.google.android.ump.ConsentRequestParameters;
 import com.google.android.ump.FormError;
@@ -32,6 +33,9 @@ public final class Ump {
     private static final int ERROR_MISCONFIGURATION = 2;
     private static final int ERROR_INTERNAL = 3;
 
+    // The form a request loaded and the player has not seen. Written on the UI thread, read from Unity's.
+    private static volatile ConsentForm form;
+
     private Ump() { }
 
     public static void request(
@@ -41,6 +45,8 @@ public final class Ump {
             final String[] testDeviceHashedIds,
             final Listener listener) {
         activity.runOnUiThread(() -> {
+            form = null;
+
             ConsentRequestParameters.Builder parameters = new ConsentRequestParameters.Builder()
                     .setTagForUnderAgeOfConsent(tagForUnderAgeOfConsent);
 
@@ -57,8 +63,31 @@ public final class Ump {
             information.requestConsentInfoUpdate(
                     activity,
                     parameters.build(),
-                    () -> UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity, formError -> done(listener, formError)),
+                    () -> {
+                        // What loadAndShowConsentFormIfRequired checks; showing apart tells the game when the player is asked.
+                        if (information.canRequestAds()) {
+                            done(listener, null);
+                            return;
+                        }
+
+                        UserMessagingPlatform.loadConsentForm(activity, loaded -> {
+                            form = loaded;
+                            done(listener, null);
+                        }, loadError -> done(listener, loadError));
+                    },
                     requestError -> done(listener, requestError));
+        });
+    }
+
+    public static boolean isFormReady() {
+        return form != null;
+    }
+
+    public static void showForm(final Activity activity, final Listener listener) {
+        activity.runOnUiThread(() -> {
+            ConsentForm shown = form;
+            form = null;
+            shown.show(activity, formError -> done(listener, formError));
         });
     }
 
