@@ -15,12 +15,16 @@ namespace RiseOn.Consent.Editor {
 
         private static readonly SettingsTree tree = new();
 
-        private static readonly GUIContent privacyPolicy = new("Privacy policy URL", "The page the game's privacy button opens (ConsentSdk.OpenPrivacyPolicy) and the privacy notice links; RiseOn's until changed.");
+        private static readonly GUIContent privacyPolicy = new("Privacy policy URL", "The page the game's privacy button opens (ConsentSdk.OpenPrivacyPolicyAsync) and the privacy notice links; RiseOn's until changed.");
 
         // EditorPrefs keeps the kind plus one, 0 for none.
         private static readonly (string Name, int Value)[] failures = {
             ("None", 0), (nameof(ConsentErrorKind.Network), (int) ConsentErrorKind.Network + 1), (nameof(ConsentErrorKind.Misconfiguration), (int) ConsentErrorKind.Misconfiguration + 1),
             (nameof(ConsentErrorKind.Internal), (int) ConsentErrorKind.Internal + 1)
+        };
+
+        private static readonly (string Name, TrackingStatus Value)[] trackingChoices = {
+            ("Not asked yet", TrackingStatus.NotDetermined), ("Allowed", TrackingStatus.Authorized), ("Denied", TrackingStatus.Denied), ("Restricted", TrackingStatus.Restricted)
         };
 
         // A field's margins above and below for the square beside the privacy policy: a group takes the least of its members', so a
@@ -150,6 +154,13 @@ namespace RiseOn.Consent.Editor {
                 var window = GUIHelper.CurrentWindow;
                 ChoiceFieldUtility.Value(value, failures, EditorPrefs.GetInt(ConsentPlatform.EditorFailureKey), picked => {
                     EditorPrefs.SetInt(ConsentPlatform.EditorFailureKey, picked);
+                    if (window) window.Repaint();
+                }, search: false);
+
+                (label, value) = Row();
+                EditorGUI.LabelField(label, new GUIContent("Editor tracking", "The game's tracking permission in the Editor while the build target is iOS. Change it as the player would in iOS Settings > Privacy & Security > Tracking; the game reads it at the next Play, as iOS restarts the app. Kept for you only."));
+                ChoiceFieldUtility.Value(value, trackingChoices, ConsentSimulationAction.Tracking, picked => {
+                    ConsentSimulationAction.Tracking = picked;
                     if (window) window.Repaint();
                 }, search: false);
 

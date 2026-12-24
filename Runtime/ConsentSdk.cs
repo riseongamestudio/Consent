@@ -2,7 +2,7 @@
 using System.Threading;
 using RiseOn.Bootstrap;
 using RiseOn.Core;
-using RiseOn.Core.PlatformKit;
+using RiseOn.Platform;
 using Cysharp.Threading.Tasks;
 using UnityEngine;
 
@@ -41,10 +41,8 @@ namespace RiseOn.Consent {
         /// <summary>The privacy policy page of Project Settings > RiseOn > Consent for the running platform; in the Editor, the build target's.</summary>
         public static string PrivacyPolicyUrl => Settings.PrivacyPolicyUrl(IsIOS);
 
-        /// <summary>Opens <see cref="PrivacyPolicyUrl"/> in the browser: for the game's settings button, which the stores ask every app to have.</summary>
-        public static void OpenPrivacyPolicy() {
-            Application.OpenURL(PrivacyPolicyUrl);
-        }
+        /// <summary>Shows <see cref="PrivacyPolicyUrl"/> over the game and completes when the player is back: for the game's settings button, which the stores ask every app to have.</summary>
+        public static UniTask<Result<PlatformCode>> OpenPrivacyPolicyAsync(CancellationToken token = default) => PlatformSdk.OpenWebPageAsync(PrivacyPolicyUrl, token);
 
         private static bool IsIOS => Application.platform is RuntimePlatform.IPhonePlayer || Application.isEditor && ConsentPlatform.EditorAsIOS;
 
@@ -236,12 +234,15 @@ namespace RiseOn.Consent {
                         // Nobody can answer in batch mode.
                         if (Application.isBatchMode) return;
 
-                        var request = new PlatformAlertRequest(notice.Title, notice.Message, new[] {
+                        var request = new PlatformAlert(notice.Title, notice.Message, new[] {
                             new PlatformAlertAction(notice.PolicyButton, PlatformAlertActionStyle.Cancel)
                           , new PlatformAlertAction(notice.ContinueButton)
                         });
                         // Any button closes the dialog, so it comes back after the policy until the player continues.
-                        while (await PlatformAlert.ShowAsync(request, token) is 0) Application.OpenURL(notice.PolicyUrl);
+                        while (await PlatformSdk.ShowAlertAsync(request, token) is 0) {
+                            var page = await PlatformSdk.OpenWebPageAsync(notice.PolicyUrl, token);
+                            if (!page.IsSuccess) Debug.LogWarning($"{nameof(ConsentSdk)}: the privacy policy did not open: {page.Error.Message}");
+                        }
                     }
                 }
             }

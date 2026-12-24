@@ -20,6 +20,7 @@ Privacy consent flow for Unity 6000.7, including UMP and iOS tracking decisions.
 | [Odin Inspector](https://odininspector.com) 4.1 | By hand from the Asset Store, before this package | Editor controls; every RiseOn package requires it |
 | `com.cysharp.unitask` | Automatic, OpenUPM registry | Async API |
 | `com.riseon.core` | Automatic, RiseOn registry | Editor controls |
+| `com.riseon.platform` | Automatic, RiseOn registry | Opens the privacy policy over the game |
 | `com.riseon.core.pause` | Automatic, RiseOn registry | Pauses the game and audio |
 | `com.google.external-dependency-manager` | Automatic, OpenUPM registry | Resolves the native UMP dependencies |
 | `com.unity.modules.androidjni` | Automatic, built into Unity | Android bridge |
@@ -40,7 +41,7 @@ Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep th
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.google", "com.cysharp", "com.annulusgames"] }
   ],
   "dependencies": {
-    "com.riseon.consent": "9.0.1"
+    "com.riseon.consent": "10.0.0"
   }
 }
 ```
@@ -86,7 +87,7 @@ public sealed class PrivacyButton : MonoBehaviour {
 }
 ```
 
-Use `ConsentSdk.ShowPrivacyOptionsAsync()` for the change-selection action and `ConsentSdk.OpenPrivacyPolicy()` for the policy action.
+Use `ConsentSdk.ShowPrivacyOptionsAsync()` for the change-selection action and `ConsentSdk.OpenPrivacyPolicyAsync()` for the policy action.
 
 ## Privacy notice
 

@@ -1,5 +1,11 @@
 # Change log
 
+## [10.0.0] - 2026-12-24
+
+- **Breaking:** `ConsentSdk.OpenPrivacyPolicy()` is now `OpenPrivacyPolicyAsync(token)`. The policy opens over the game instead of in the browser app, and the call completes when the player is back.
+- The privacy notice opens the policy the same way and stays on the screen behind it.
+- **Editor tracking** on the settings page changes the tracking permission in the Editor, as the player does in iOS Settings. `consent.simulation.set` does the same from the CLI.
+
 ## [9.0.1] - 2026-12-23
 
 - While Google's consent form is open, Bootstrap counts the step as waiting for the player, so a time limit on it does not run out. Loading the form still counts.
