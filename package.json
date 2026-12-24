@@ -15,6 +15,7 @@
     "com.riseon.core.pause": "3.1.0",
     "com.google.external-dependency-manager": "1.2.189",
     "com.unity.modules.androidjni": "1.0.0",
+    "com.unity.nuget.newtonsoft-json": "3.2.2",
     "com.unity.modules.uielements": "1.0.0",
     "com.riseon.bootstrap": "9.0.0"
   },
