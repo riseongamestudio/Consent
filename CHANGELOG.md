@@ -1,5 +1,9 @@
 # Change log
 
+## [10.1.0] - 2026-12-25
+
+- A new player without internet no longer gets the Continue button from the third failure: the popup offers only Retry until the internet is back. A failure with another cause still offers it.
+
 ## [10.0.0] - 2026-12-24
 
 - **Breaking:** `ConsentSdk.OpenPrivacyPolicy()` is now `OpenPrivacyPolicyAsync(token)`. The policy opens over the game instead of in the browser app, and the call completes when the player is back.

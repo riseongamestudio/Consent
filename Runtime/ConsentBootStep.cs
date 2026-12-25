@@ -44,7 +44,7 @@ namespace RiseOn.Consent {
             catch (Exception error) { return Failure(error); }
         }
         private static BootResult Failure(Exception error) {
-            return BootResult.Failed(new BootFailure("RiseOn.Consent", error is ConsentException consent ? consent.Kind.ToString() : error.GetType().Name, "Request", "Consent could not start", string.IsNullOrWhiteSpace(error.Message) ? error.GetType().Name : error.Message, exception: error));
+            return BootResult.Failed(new BootFailure("RiseOn.Consent", error is ConsentException consent ? consent.Kind.ToString() : error.GetType().Name, "Request", "Consent could not start", string.IsNullOrWhiteSpace(error.Message) ? error.GetType().Name : error.Message, exception: error, offline: error is ConsentException { Kind: ConsentErrorKind.Network }));
         }
     }
 }
