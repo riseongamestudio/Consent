@@ -13,17 +13,14 @@
     padding: 16px;
 }
 .card {
-    width: 312px;
+    width: 440px;
     max-width: 100%;
     flex-shrink: 0;
     padding: 24px;
     border-radius: 12px;
 }
-.ios { width: 270px; }
-.ump { width: 440px; }
 .title { font-size: 20px; -unity-font-style: bold; white-space: normal; margin-bottom: 12px; }
 .message { font-size: 14px; white-space: normal; margin-bottom: 16px; }
-.ios .title, .ios .message { -unity-text-align: middle-center; }
 .card Button {
     min-height: 44px;
     margin: 4px 0;

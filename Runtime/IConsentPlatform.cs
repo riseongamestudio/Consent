@@ -46,7 +46,7 @@ namespace RiseOn.Consent {
         /// <summary>The Editor plays as iOS: its build target is iOS. Set by the Editor's platform, which can read the target.</summary>
         public static bool EditorAsIOS { get; set; }
 
-        /// <summary>The PlayerPrefs keys the Editor's stand-in keeps the choices in; the settings page's Reset deletes them.</summary>
+        /// <summary>The <c>EditorDevice</c> keys the Editor's stand-in keeps the choices in; the settings page's Reset deletes them.</summary>
         public static readonly string[] EditorChoiceKeys = { EditorDecidedKey, EditorConsentKey, EditorOptOutKey, EditorTrackingKey };
 
         // 0 before any decision, 1 for one outside the GDPR regions, 2 for one inside them.

@@ -1,4 +1,7 @@
 ﻿using System;
+using Cysharp.Threading.Tasks;
+using RiseOn.Core;
+using RiseOn.Platform.Platforms.Editor;
 using UnityEditor;
 using UnityEngine;
 
@@ -26,16 +29,15 @@ namespace RiseOn.Consent.Platforms.Editor {
             FormReady = false;
             region = debugGeography is ConsentDebugGeography.EEA or ConsentDebugGeography.RegulatedUSState ? debugGeography : ConsentDebugGeography.Other;
 
-            var failure = EditorPrefs.GetInt(ConsentPlatform.EditorFailureKey);
+            var failure = EditorDevice.GetInt(ConsentPlatform.EditorFailureKey);
             if (failure != 0) {
                 onDone(ConsentPlatform.Error(failure, "the Editor's stand-in fails as Project Settings > RiseOn > Consent > Testing asks"));
                 return;
             }
 
             if (region is not ConsentDebugGeography.EEA) {
-                PlayerPrefs.SetInt(DecidedKey, 1);
-                PlayerPrefs.Save();
-            } else if (PlayerPrefs.GetInt(DecidedKey) != 2) {
+                EditorDevice.SetInt(DecidedKey, 1);
+            } else if (EditorDevice.GetInt(DecidedKey) != 2) {
                 // Under the age of consent, UMP asks nothing and consent stays withheld.
                 if (tagForUnderAgeOfConsent) Decide(false);
                 else FormReady = true;
@@ -50,14 +52,14 @@ namespace RiseOn.Consent.Platforms.Editor {
         }
 
         public bool IsDark => EditorGUIUtility.isProSkin;
-        public bool CanRequestAds => PlayerPrefs.GetInt(DecidedKey) != 0;
+        public bool CanRequestAds => EditorDevice.GetInt(DecidedKey) != 0;
         public bool PrivacyOptionsRequired => CanRequestAds && region is ConsentDebugGeography.EEA or ConsentDebugGeography.RegulatedUSState;
-        public bool GdprApplies => region is ConsentDebugGeography.EEA && PlayerPrefs.GetInt(DecidedKey) == 2;
-        public bool HasPurposeOneConsent => PlayerPrefs.GetInt(ConsentKey) == 1;
+        public bool GdprApplies => region is ConsentDebugGeography.EEA && EditorDevice.GetInt(DecidedKey) == 2;
+        public bool HasPurposeOneConsent => EditorDevice.GetInt(ConsentKey) == 1;
         public string GppString => OptedOut ? OptedOutGpp : "";
         public string GppSectionIds => OptedOut ? "7" : "";
 
-        private bool OptedOut => region is ConsentDebugGeography.RegulatedUSState && PlayerPrefs.GetInt(OptOutKey) == 1;
+        private bool OptedOut => region is ConsentDebugGeography.RegulatedUSState && EditorDevice.GetInt(OptOutKey) == 1;
 
         public void ShowPrivacyOptions(Action<ConsentException> onClosed) {
             switch (region) {
@@ -81,19 +83,18 @@ namespace RiseOn.Consent.Platforms.Editor {
                     return;
                 }
 
-                ConsentEditorDialog.UsStates(PlayerPrefs.GetInt(OptOutKey) == 1, optOut => {
+                ConsentEditorDialog.UsStates(EditorDevice.GetInt(OptOutKey) == 1, optOut => {
                     OptOut(optOut);
                     done();
                 });
 
                 static void OptOut(bool optOut) {
-                    PlayerPrefs.SetInt(OptOutKey, optOut ? 1 : 0);
-                    PlayerPrefs.Save();
+                    EditorDevice.SetInt(OptOutKey, optOut ? 1 : 0);
                 }
             }
         }
 
-        public TrackingStatus TrackingStatus => ConsentPlatform.EditorAsIOS ? (TrackingStatus) PlayerPrefs.GetInt(TrackingKey) : TrackingStatus.Authorized;
+        public TrackingStatus TrackingStatus => ConsentPlatform.EditorAsIOS ? (TrackingStatus) EditorDevice.GetInt(TrackingKey) : TrackingStatus.Authorized;
 
         public void RequestTracking(Action<TrackingStatus> onDone) {
             if (!ConsentPlatform.EditorAsIOS) {
@@ -102,20 +103,22 @@ namespace RiseOn.Consent.Platforms.Editor {
             }
 
             if (Application.isBatchMode) AnswerTracking(false, onDone);
-            else ShowTracking(onDone);
+            else ShowTracking(onDone).Forget();
         }
 
-        internal static void ShowTracking(Action<TrackingStatus> onDone) {
-            // iOS stops Unity while a system alert is up; the Editor's pause stands in for it.
-            ConsentEditorDialog.Show($"Allow “{Application.productName}” to track your activity across other companies’ apps and websites?", ConsentSettings.Load().TrackingPrompt, true
-              , new DialogChoice("Ask App Not to Track", () => AnswerTracking(false, onDone))
-              , new DialogChoice("Allow", () => AnswerTracking(true, onDone)));
+        private static async UniTaskVoid ShowTracking(Action<TrackingStatus> onDone) {
+            var allowed = await PermissionStandIn.AskAsync(new PermissionQuestion {
+                ShowsGameIcon = true,
+                IOSTitle      = $"Allow “{Application.productName}” to track your activity across other companies’ apps and websites?",
+                IOSMessage    = ConsentSettings.Load().TrackingPrompt,
+                IOSDeny       = "Ask App Not to Track"
+            });
+            AnswerTracking(allowed is true, onDone);
         }
 
         private static void AnswerTracking(bool allowed, Action<TrackingStatus> onDone) {
             var status = allowed ? TrackingStatus.Authorized : TrackingStatus.Denied;
-            PlayerPrefs.SetInt(TrackingKey, (int) status);
-            PlayerPrefs.Save();
+            EditorDevice.SetInt(TrackingKey, (int) status);
             onDone(status);
         }
 
@@ -137,9 +140,8 @@ namespace RiseOn.Consent.Platforms.Editor {
         }
 
         private static void Decide(bool consent) {
-            PlayerPrefs.SetInt(ConsentKey, consent ? 1 : 0);
-            PlayerPrefs.SetInt(DecidedKey, 2);
-            PlayerPrefs.Save();
+            EditorDevice.SetInt(ConsentKey, consent ? 1 : 0);
+            EditorDevice.SetInt(DecidedKey, 2);
         }
     }
 }

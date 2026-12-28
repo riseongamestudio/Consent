@@ -14,26 +14,10 @@ namespace RiseOn.Consent.Platforms.Editor {
         }
     }
 
-    /// <summary>Editor-only stand-ins for the dialogs of UMP and iOS.</summary>
+    /// <summary>Editor-only stand-ins for the forms of UMP, which look the same on both systems.</summary>
     internal static class ConsentEditorDialog {
-        internal static void Show(string title, string message, params DialogChoice[] choices) {
-            Show(title, message, false, choices);
-        }
-
-        internal static void Show(string title, string message, bool pause, params DialogChoice[] choices) {
-            var host = Create(title, message, "ios", pause);
-            try {
-                foreach (var choice in choices) AddChoice(host, choice);
-                host.FocusFirst();
-            } catch {
-                try { host.ReleasePause(); }
-                finally { UnityEngine.Object.Destroy(host.gameObject); }
-                throw;
-            }
-        }
-
         internal static void Gdpr(Action consent, Action doNotConsent) {
-            var host = Create($"Welcome to {Application.productName}", $"{Application.productName} asks for your consent to use your personal data to:", "ump");
+            var host = Create($"Welcome to {Application.productName}", $"{Application.productName} asks for your consent to use your personal data to:");
             AddText(host, "Personalized advertising and content, advertising and content measurement, audience research and services development");
             AddText(host, "Store and/or access information on a device");
             var details = new Label("Your personal data will be processed, and information from your device (cookies, unique identifiers and other device data) may be stored, accessed and shared with third-party vendors, or used by this app alone.");
@@ -83,26 +67,19 @@ namespace RiseOn.Consent.Platforms.Editor {
         }
 
         internal static void UsStates(bool optedOut, Action<bool> confirmed) {
-            var host = Create("Your privacy choices", "We and our partners may share your personal information to show you personalized ads. The privacy laws of some US states let you opt out of this sale or sharing.", "ump");
+            var host = Create("Your privacy choices", "We and our partners may share your personal information to show you personalized ads. The privacy laws of some US states let you opt out of this sale or sharing.");
             var toggle = new Toggle("Do not sell or share my personal information") { value = optedOut, name = "opt-out" };
             host.Card.Add(toggle);
             AddChoice(host, new DialogChoice("Confirm", () => confirmed(toggle.value)));
             host.FocusFirst();
         }
 
-        private static ConsentEditorDialogHost Create(string title, string message, string look, bool pause = false) {
+        private static ConsentEditorDialogHost Create(string title, string message) {
             var root = new GameObject("Consent Dialog", typeof(UIDocument), typeof(ConsentEditorDialogHost));
             UnityEngine.Object.DontDestroyOnLoad(root);
             var host = root.GetComponent<ConsentEditorDialogHost>();
-            try {
-                if (pause) host.Pause();
-                host.Build(title, message, look, ConsentSettings.Load().sortingOrder);
-                return host;
-            } catch {
-                try { host.ReleasePause(); }
-                finally { UnityEngine.Object.Destroy(root); }
-                throw;
-            }
+            host.Build(title, message, ConsentSettings.Load().sortingOrder);
+            return host;
         }
 
         private static void AddChoice(ConsentEditorDialogHost host, DialogChoice choice) {

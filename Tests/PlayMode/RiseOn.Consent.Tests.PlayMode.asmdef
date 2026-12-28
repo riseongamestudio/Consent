@@ -3,7 +3,6 @@
   "references": [
     "RiseOn.Consent",
     "RiseOn.Core",
-    "RiseOn.Core.Pause",
     "UniTask",
     "RiseOn.Consent.Platforms.Editor",
     "Unity.InputSystem"

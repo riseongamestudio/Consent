@@ -1,4 +1,5 @@
-﻿using RiseOn.Core.Editor;
+﻿using RiseOn.Core;
+using RiseOn.Core.Editor;
 using Sirenix.OdinInspector;
 using Sirenix.OdinInspector.Editor;
 using Sirenix.Utilities.Editor;
@@ -152,8 +153,8 @@ namespace RiseOn.Consent.Editor {
                 EditorGUI.LabelField(label, new GUIContent("Editor failure", "Makes the Editor's stand-in fail the request with this kind of error, to try the game's handling of a failed flow. Kept for you only, not in the project."));
                 // The pick lands after this draw, from the drop-down's window, so the page repaints to show it.
                 var window = GUIHelper.CurrentWindow;
-                ChoiceFieldUtility.Value(value, failures, EditorPrefs.GetInt(ConsentPlatform.EditorFailureKey), picked => {
-                    EditorPrefs.SetInt(ConsentPlatform.EditorFailureKey, picked);
+                ChoiceFieldUtility.Value(value, failures, EditorDevice.GetInt(ConsentPlatform.EditorFailureKey), picked => {
+                    EditorDevice.SetInt(ConsentPlatform.EditorFailureKey, picked);
                     if (window) window.Repaint();
                 }, search: false);
 
@@ -167,7 +168,7 @@ namespace RiseOn.Consent.Editor {
                 (label, value) = Row();
                 EditorGUI.LabelField(label, new GUIContent("Editor choices", "The Editor keeps the choices made in its stand-in dialogs across Play sessions, as a device does; reset them to play a first launch again."));
                 if (GUI.Button(value, "Reset")) {
-                    foreach (var key in ConsentPlatform.EditorChoiceKeys) PlayerPrefs.DeleteKey(key);
+                    foreach (var key in ConsentPlatform.EditorChoiceKeys) EditorDevice.Delete(key);
                     PlayerPrefs.DeleteKey(ConsentSdk.NoticeShownKey);
                     PlayerPrefs.Save();
                 }

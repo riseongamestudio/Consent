@@ -1,7 +1,7 @@
 ﻿using System;
 using Newtonsoft.Json;
+using RiseOn.Core;
 using RiseOn.Core.Editor;
-using UnityEngine;
 
 namespace RiseOn.Consent.Editor {
     [Serializable]
@@ -18,11 +18,8 @@ namespace RiseOn.Consent.Editor {
         };
 
         internal static TrackingStatus Tracking {
-            get => (TrackingStatus) PlayerPrefs.GetInt(ConsentPlatform.EditorTrackingKey);
-            set {
-                PlayerPrefs.SetInt(ConsentPlatform.EditorTrackingKey, (int) value);
-                PlayerPrefs.Save();
-            }
+            get => (TrackingStatus) EditorDevice.GetInt(ConsentPlatform.EditorTrackingKey);
+            set => EditorDevice.SetInt(ConsentPlatform.EditorTrackingKey, (int) value);
         }
 
         public ActionPlan Preview(string inputJson) {

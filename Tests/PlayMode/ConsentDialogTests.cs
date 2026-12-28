@@ -27,22 +27,6 @@ namespace RiseOn.Consent.Tests {
         }
 
         [UnityTest]
-        public IEnumerator NoticeWorksWithoutEventSystemAndOnlyCompletesOnce() {
-            Assert.That(Object.FindObjectsByType<EventSystem>(), Is.Empty);
-            var count = 0;
-            ConsentEditorDialog.Show("Privacy Policy", "Notice", new DialogChoice("Continue", () => count++));
-            var host = Object.FindAnyObjectByType<ConsentEditorDialogHost>();
-            yield return new WaitForSecondsRealtime(0.1f);
-            Assert.That(host.GetComponent<UIDocument>().panelSettings.sortingOrder, Is.EqualTo(31000));
-            Assert.That(Object.FindObjectsByType<EventSystem>(), Is.Empty);
-            Submit(host.Card.Q<Button>());
-            Submit(host.Card.Q<Button>());
-            yield return new WaitForSecondsRealtime(0.3f);
-            Assert.That(count, Is.EqualTo(1));
-            Assert.That(host == null, Is.True);
-        }
-
-        [UnityTest]
         public IEnumerator GdprChoiceAndUsOptOutAreDelivered() {
             var consent = false;
             ConsentEditorDialog.Gdpr(() => consent = true, () => Assert.Fail("Wrong GDPR choice"));
@@ -63,14 +47,14 @@ namespace RiseOn.Consent.Tests {
 
         [UnityTest]
         public IEnumerator NavigationWrapsAndDialogSurvivesSceneUnload() {
-            ConsentEditorDialog.Show("Notice", "Notice", new DialogChoice("First", () => { }), new DialogChoice("Last", () => { }));
+            ConsentEditorDialog.Gdpr(() => { }, () => { });
             var host = Object.FindAnyObjectByType<ConsentEditorDialogHost>();
             yield return new WaitForSecondsRealtime(0.1f);
             var buttons = host.Card.Query<Button>().ToList();
             buttons[0].Focus();
             using (var move = NavigationMoveEvent.GetPooled(NavigationMoveEvent.Direction.Previous)) buttons[0].SendEvent(move);
-            Assert.That(host.Card.focusController.focusedElement, Is.SameAs(buttons[1]));
-            using (var move = NavigationMoveEvent.GetPooled(NavigationMoveEvent.Direction.Next)) buttons[1].SendEvent(move);
+            Assert.That(host.Card.focusController.focusedElement, Is.SameAs(buttons[^1]));
+            using (var move = NavigationMoveEvent.GetPooled(NavigationMoveEvent.Direction.Next)) buttons[^1].SendEvent(move);
             Assert.That(host.Card.focusController.focusedElement, Is.SameAs(buttons[0]));
             var scene = SceneManager.CreateScene("Consent test scene");
             SceneManager.SetActiveScene(scene);
@@ -85,7 +69,7 @@ namespace RiseOn.Consent.Tests {
                 var module = system.GetComponent<InputSystemUIInputModule>();
                 module.AssignDefaultActions();
                 var actions = module.actionsAsset;
-                ConsentEditorDialog.Show("Notice", "Notice", new DialogChoice("Continue", () => { }));
+                ConsentEditorDialog.UsStates(false, _ => { });
                 yield return new WaitForSecondsRealtime(0.1f);
                 Assert.That(Object.FindObjectsByType<EventSystem>().Length, Is.EqualTo(1));
                 Assert.That(module.actionsAsset, Is.SameAs(actions));

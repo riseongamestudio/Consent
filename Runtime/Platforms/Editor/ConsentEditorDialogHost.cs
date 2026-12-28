@@ -1,5 +1,4 @@
 ﻿using System;
-using RiseOn.Core.Pause;
 using UnityEngine;
 using UnityEngine.UIElements;
 
@@ -9,27 +8,11 @@ namespace RiseOn.Consent.Platforms.Editor {
         private VisualElement overlay;
         private bool? dark;
         private VisualElement previousFocus;
-        private IDisposable gameplayPause;
-        private IDisposable audioPause;
 
         internal VisualElement Card { get; private set; }
         internal bool Closing { get; private set; }
 
-        internal void Pause() {
-            gameplayPause = IGameplayPauseHandler.EditorPause();
-            audioPause = IAudioPauseHandler.EditorPause();
-        }
-
-        internal void ReleasePause() {
-            var gameplay = gameplayPause;
-            var audio = audioPause;
-            gameplayPause = null;
-            audioPause = null;
-            try { audio?.Dispose(); }
-            finally { gameplay?.Dispose(); }
-        }
-
-        internal void Build(string title, string message, string look, int sortingOrder) {
+        internal void Build(string title, string message, int sortingOrder) {
             panel = ScriptableObject.CreateInstance<PanelSettings>();
             panel.sortingOrder = sortingOrder;
             panel.scaleMode = PanelScaleMode.ScaleWithScreenSize;
@@ -56,7 +39,6 @@ namespace RiseOn.Consent.Platforms.Editor {
             overlay.Add(scroll);
             Card = new VisualElement { name = "consent-card" };
             Card.AddToClassList("card");
-            Card.AddToClassList(look);
             scroll.Add(Card);
             var heading = new Label(title);
             heading.AddToClassList("title");
@@ -104,12 +86,8 @@ namespace RiseOn.Consent.Platforms.Editor {
         }
 
         private void OnDestroy() {
-            try {
-                previousFocus?.Focus();
-            } finally {
-                try { if (panel) Destroy(panel); }
-                finally { ReleasePause(); }
-            }
+            previousFocus?.Focus();
+            if (panel) Destroy(panel);
         }
     }
 }

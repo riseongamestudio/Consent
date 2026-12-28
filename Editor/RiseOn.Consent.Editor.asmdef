@@ -4,6 +4,7 @@
   "references": [
     "RiseOn.Bootstrap.Editor",
     "RiseOn.Consent",
+    "RiseOn.Core",
     "RiseOn.Core.Editor",
     "RiseOn.Bootstrap"
   ],

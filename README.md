@@ -21,7 +21,6 @@ Privacy consent flow for Unity 6000.7, including UMP and iOS tracking decisions.
 | `com.cysharp.unitask` | Automatic, OpenUPM registry | Async API |
 | `com.riseon.core` | Automatic, RiseOn registry | Editor controls |
 | `com.riseon.platform` | Automatic, RiseOn registry | Opens the privacy policy over the game |
-| `com.riseon.core.pause` | Automatic, RiseOn registry | Pauses the game and audio |
 | `com.google.external-dependency-manager` | Automatic, OpenUPM registry | Resolves the native UMP dependencies |
 | `com.unity.modules.androidjni` | Automatic, built into Unity | Android bridge |
 | `com.unity.modules.uielements` | Automatic, built into Unity | Privacy notice view |
@@ -41,7 +40,7 @@ Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep th
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.google", "com.cysharp", "com.annulusgames"] }
   ],
   "dependencies": {
-    "com.riseon.consent": "10.1.0"
+    "com.riseon.consent": "10.2.0"
   }
 }
 ```

@@ -1,5 +1,11 @@
 # Change log
 
+## [10.2.0] - 2026-12-28
+
+- In the Editor, the tracking question looks as it does on iOS, light or dark as the Editor's theme is.
+- The Editor's tracking permission, consent and simulated failure are kept for you and this project, in `UserSettings/RiseOn`. Clearing the game's data keeps them, and a simulated failure no longer changes other projects. **Reset** on the settings page starts over.
+- The package no longer needs `com.riseon.core.pause`. A game that uses it directly now adds it itself.
+
 ## [10.1.0] - 2026-12-25
 
 - A new player without internet no longer gets the Continue button from the third failure: the popup offers only Retry until the internet is back. A failure with another cause still offers it.
