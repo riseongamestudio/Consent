@@ -56,6 +56,7 @@ namespace RiseOn.Consent.Platforms.Editor {
         public bool PrivacyOptionsRequired => CanRequestAds && region is ConsentDebugGeography.EEA or ConsentDebugGeography.RegulatedUSState;
         public bool GdprApplies => region is ConsentDebugGeography.EEA && EditorDevice.GetInt(DecidedKey) == 2;
         public bool HasPurposeOneConsent => EditorDevice.GetInt(ConsentKey) == 1;
+        public string PurposeConsents => HasPurposeOneConsent ? "1111111" : "0000000";
         public string GppString => OptedOut ? OptedOutGpp : "";
         public string GppSectionIds => OptedOut ? "7" : "";
 

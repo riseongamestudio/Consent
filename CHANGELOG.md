@@ -1,5 +1,10 @@
 # Change log
 
+## [10.3.0] - 2026-12-31
+
+- Add advertising user-data and personalization choices to ConsentState, from TCF purposes on Android/iOS and the Editor's simulated answer. Preserve the existing storage-consent and tracking decisions.
+- Publish consent changes when only an advertising choice changes; children never grant either choice.
+
 ## [10.2.0] - 2026-12-28
 
 - In the Editor, the tracking question looks as it does on iOS, light or dark as the Editor's theme is.

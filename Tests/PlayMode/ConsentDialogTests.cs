@@ -133,6 +133,7 @@ namespace RiseOn.Consent.Tests {
             public bool PrivacyOptionsRequired => throw new InvalidOperationException();
             public bool GdprApplies => throw new InvalidOperationException();
             public bool HasPurposeOneConsent => throw new InvalidOperationException();
+            public string PurposeConsents => throw new InvalidOperationException();
             public string GppString => throw new InvalidOperationException();
             public string GppSectionIds => throw new InvalidOperationException();
             public TrackingStatus TrackingStatus => throw new InvalidOperationException();

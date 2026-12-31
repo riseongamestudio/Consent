@@ -7,6 +7,21 @@ using UnityEngine.UIElements;
 
 namespace RiseOn.Consent.Tests {
     internal sealed class ConsentViewTests {
+        [TestCase(true)] [TestCase(false)]
+        public void SimulatedAnswerFillsAdvertisingPurposes(bool accepted) {
+            var oldConsent = RiseOn.Core.EditorDevice.GetInt(ConsentPlatform.EditorConsentKey);
+            var oldDecided = RiseOn.Core.EditorDevice.GetInt(ConsentPlatform.EditorDecidedKey);
+            try {
+                typeof(ConsentPlatformEditor).GetMethod("Decide", System.Reflection.BindingFlags.Static | System.Reflection.BindingFlags.NonPublic).Invoke(null, new object[] { accepted });
+                var platform = new ConsentPlatformEditor();
+                Assert.That(platform.PurposeConsents, Is.EqualTo(accepted ? "1111111" : "0000000"));
+                Assert.That(platform.HasPurposeOneConsent, Is.EqualTo(accepted));
+            } finally {
+                RiseOn.Core.EditorDevice.SetInt(ConsentPlatform.EditorConsentKey, oldConsent);
+                RiseOn.Core.EditorDevice.SetInt(ConsentPlatform.EditorDecidedKey, oldDecided);
+            }
+        }
+
         [Test]
         public void DefaultsUseNativeNoticeAndSimulationOrder() {
             var settings = ScriptableObject.CreateInstance<ConsentSettings>();

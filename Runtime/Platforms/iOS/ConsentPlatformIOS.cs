@@ -15,6 +15,7 @@ namespace RiseOn.Consent.Platforms.IOS {
         [DllImport("__Internal")] [return: MarshalAs(UnmanagedType.I1)] private static extern bool ROConsentIsPrivacyOptionsRequired();
         [DllImport("__Internal")] [return: MarshalAs(UnmanagedType.I1)] private static extern bool ROConsentGDPRApplies();
         [DllImport("__Internal")] [return: MarshalAs(UnmanagedType.I1)] private static extern bool ROConsentHasPurposeOneConsent();
+        [DllImport("__Internal")] private static extern string ROConsentPurposeConsents();
         [DllImport("__Internal")] private static extern string ROConsentGPPString();
         [DllImport("__Internal")] private static extern string ROConsentGPPSectionIDs();
         [DllImport("__Internal")] private static extern void ROConsentShowPrivacyOptions(IntPtr context, ErrorCallback callback);
@@ -36,6 +37,7 @@ namespace RiseOn.Consent.Platforms.IOS {
         public bool PrivacyOptionsRequired => ROConsentIsPrivacyOptionsRequired();
         public bool GdprApplies => ROConsentGDPRApplies();
         public bool HasPurposeOneConsent => ROConsentHasPurposeOneConsent();
+        public string PurposeConsents => ROConsentPurposeConsents();
         public string GppString => ROConsentGPPString();
         public string GppSectionIds => ROConsentGPPSectionIDs();
 

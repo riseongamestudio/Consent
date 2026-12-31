@@ -44,6 +44,7 @@ namespace RiseOn.Consent.Platforms.Android {
         public bool PrivacyOptionsRequired => Call<bool>("isPrivacyOptionsRequired");
         public bool GdprApplies => Call<bool>("gdprApplies");
         public bool HasPurposeOneConsent => Call<bool>("hasPurposeOneConsent");
+        public string PurposeConsents => Call<string>("purposeConsents");
         public string GppString => Call<string>("gppString");
         public string GppSectionIds => Call<string>("gppSectionIds");
 

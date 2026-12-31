@@ -40,7 +40,7 @@ Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep th
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.google", "com.cysharp", "com.annulusgames"] }
   ],
   "dependencies": {
-    "com.riseon.consent": "10.2.0"
+    "com.riseon.consent": "10.3.0"
   }
 }
 ```
@@ -105,7 +105,7 @@ The title, message and both buttons are English by default. Write your own under
 ## Components
 
 - `ConsentSdk` exposes the Bootstrap step, readiness, the current state, privacy options, the policy action, and change notifications.
-- `ConsentState` exposes consent and tracking decisions.
+- `ConsentState` exposes consent and tracking decisions. `AdUserData` requires TCF purposes 1 and 7; `AdPersonalization` requires purposes 3 and 4. Both are true outside GDPR regions and false for child-directed games. Android and iOS read `IABTCF_PurposeConsents`; the Editor applies its Accept all or Refuse answer to both. These fields update with privacy choices, independently of storage consent and ATT. See [Google's purpose mapping](https://developers.google.com/tag-platform/security/guides/implement-TCF-strings).
 - `ConsentNoticeView` provides the optional UI Toolkit notice view.
 
 ## Change log

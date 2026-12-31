@@ -25,6 +25,9 @@ namespace RiseOn.Consent {
         /// <summary>The TCF purpose 1 consent (store and access information on a device).</summary>
         bool HasPurposeOneConsent { get; }
 
+        /// <summary>The CMP's IABTCF_PurposeConsents, with purpose 1 at index 0; empty before a decision.</summary>
+        string PurposeConsents { get; }
+
         /// <summary>IABGPP_HDR_GppString, or empty.</summary>
         string GppString { get; }
 

@@ -250,6 +250,7 @@ namespace RiseOn.Consent {
 
         private static ConsentState Read(IConsentPlatform platform) {
             var gdprApplies = platform.GdprApplies;
+            var purposes = platform.PurposeConsents;
             return new ConsentState(
                 gdprApplies: gdprApplies
               , canRequestAds: platform.CanRequestAds
@@ -257,7 +258,13 @@ namespace RiseOn.Consent {
               , trackingStatus: platform.TrackingStatus
               , doNotSell: GppUSOptOut.Read(platform.GppString, platform.GppSectionIds)
               , childDirected: Settings.ChildDirected
-              , privacyOptionsRequired: platform.PrivacyOptionsRequired);
+              , privacyOptionsRequired: platform.PrivacyOptionsRequired
+              , adUserData: !gdprApplies || HasPurpose(purposes, 1) && HasPurpose(purposes, 7)
+              , adPersonalization: !gdprApplies || HasPurpose(purposes, 3) && HasPurpose(purposes, 4));
+
+            static bool HasPurpose(string consents, int purpose) {
+                return consents != null && consents.Length >= purpose && consents[purpose - 1] == '1';
+            }
         }
 
         private static void EnsureCurrent(Attempt attempt) {

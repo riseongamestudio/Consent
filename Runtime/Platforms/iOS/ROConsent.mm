@@ -141,6 +141,10 @@ extern "C" {
         return purposes.length > 0 && [purposes characterAtIndex:0] == '1';
     }
 
+    char *ROConsentPurposeConsents(void) {
+        return ROConsentCopy(ROConsentText(@"IABTCF_PurposeConsents"));
+    }
+
     char *ROConsentGPPString(void) {
         return ROConsentCopy(ROConsentText(@"IABGPP_HDR_GppString"));
     }

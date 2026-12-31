@@ -14,6 +14,12 @@ namespace RiseOn.Consent {
         /// <summary>The player let the game store and read information on the device (TCF Purpose 1), the consent ad SDKs take as a whole, where they had to be asked; true where nobody asks.</summary>
         public readonly bool HasUserConsent;
 
+        /// <summary>Consent to send advertising user data: TCF purposes 1 and 7; true outside GDPR regions and false for children.</summary>
+        public readonly bool AdUserData;
+
+        /// <summary>Consent to personalized advertising: TCF purposes 3 and 4; true outside GDPR regions and false for children.</summary>
+        public readonly bool AdPersonalization;
+
         /// <summary>The iOS App Tracking Transparency answer; <see cref="RiseOn.Consent.TrackingStatus.Authorized"/> on other platforms.</summary>
         public readonly TrackingStatus TrackingStatus;
 
@@ -36,6 +42,14 @@ namespace RiseOn.Consent {
             DoNotSell              = doNotSell;
             ChildDirected          = childDirected;
             PrivacyOptionsRequired = privacyOptionsRequired;
+            AdUserData             = false;
+            AdPersonalization      = false;
+        }
+
+        internal ConsentState(bool gdprApplies, bool canRequestAds, bool hasUserConsent, TrackingStatus trackingStatus, bool doNotSell, bool childDirected, bool privacyOptionsRequired, bool adUserData, bool adPersonalization)
+            : this(gdprApplies, canRequestAds, hasUserConsent, trackingStatus, doNotSell, childDirected, privacyOptionsRequired) {
+            AdUserData        = !childDirected && adUserData;
+            AdPersonalization = !childDirected && adPersonalization;
         }
 
         public bool Equals(ConsentState other) =>
@@ -45,14 +59,16 @@ namespace RiseOn.Consent {
          && TrackingStatus == other.TrackingStatus
          && DoNotSell == other.DoNotSell
          && ChildDirected == other.ChildDirected
-         && PrivacyOptionsRequired == other.PrivacyOptionsRequired;
+         && PrivacyOptionsRequired == other.PrivacyOptionsRequired
+         && AdUserData == other.AdUserData
+         && AdPersonalization == other.AdPersonalization;
 
         public override bool Equals(object obj) => obj is ConsentState other && Equals(other);
 
-        public override int GetHashCode() => HashCode.Combine(GdprApplies, CanRequestAds, HasUserConsent, TrackingStatus, DoNotSell, ChildDirected, PrivacyOptionsRequired);
+        public override int GetHashCode() => HashCode.Combine(HashCode.Combine(GdprApplies, CanRequestAds, HasUserConsent, TrackingStatus, DoNotSell, ChildDirected, PrivacyOptionsRequired), AdUserData, AdPersonalization);
 
         public override string ToString() =>
-            $"gdpr {GdprApplies}, can request ads {CanRequestAds}, consent {HasUserConsent}, tracking {TrackingStatus}, do not sell {DoNotSell}, child {ChildDirected}, privacy options {PrivacyOptionsRequired}";
+            $"gdpr {GdprApplies}, can request ads {CanRequestAds}, consent {HasUserConsent}, tracking {TrackingStatus}, do not sell {DoNotSell}, child {ChildDirected}, privacy options {PrivacyOptionsRequired}, ad user data {AdUserData}, ad personalization {AdPersonalization}";
     }
 
     /// <summary>The ordinals match iOS's ATTrackingManagerAuthorizationStatus.</summary>

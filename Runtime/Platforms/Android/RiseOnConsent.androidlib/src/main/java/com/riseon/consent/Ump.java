@@ -114,6 +114,10 @@ public final class Ump {
         return purposes != null && !purposes.isEmpty() && purposes.charAt(0) == '1';
     }
 
+    public static String purposeConsents(Activity activity) {
+        return preferences(activity).getString("IABTCF_PurposeConsents", "");
+    }
+
     public static String gppString(Activity activity) {
         return text(activity, "IABGPP_HDR_GppString");
     }

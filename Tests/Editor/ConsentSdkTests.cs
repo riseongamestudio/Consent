@@ -211,6 +211,46 @@ namespace RiseOn.Consent.Tests {
             Assert.That(ConsentSdk.State, Is.Null);
         }
 
+        [TestCase(true, false, "1111111", true, true)]
+        [TestCase(true, false, "0111111", false, true)]
+        [TestCase(true, false, "1111110", false, true)]
+        [TestCase(true, false, "1101111", true, false)]
+        [TestCase(true, false, "1110111", true, false)]
+        [TestCase(true, false, "", false, false)]
+        [TestCase(true, false, null, false, false)]
+        [TestCase(true, false, "1", false, false)]
+        [TestCase(false, false, "", true, true)]
+        [TestCase(false, true, "1111111", false, false)]
+        [TestCase(true, true, "1111111", false, false)]
+        public async Task AdvertisingChoicesFollowPurposesRegionAndChildPolicy(bool gdpr, bool child, string purposes, bool userData, bool personalization) {
+            platform.GdprApplies = gdpr;
+            platform.PurposeConsents = purposes;
+            settings.childDirected = child;
+            await ConsentSdk.Boot.ExecuteAsync(null, default);
+            var state = ConsentSdk.State.Value;
+            Assert.That(state.AdUserData, Is.EqualTo(userData));
+            Assert.That(state.AdPersonalization, Is.EqualTo(personalization));
+            Assert.That(state.HasUserConsent, Is.True, "The existing storage-consent behavior stays independent.");
+        }
+
+        [TestCase("1111110", false, true)]
+        [TestCase("1100111", true, false)]
+        [TestCase("1100110", false, false)]
+        public async Task ChangingOnlyAdvertisingChoicesPublishesAndRevokesConsent(string purposes, bool userData, bool personalization) {
+            await ConsentSdk.Boot.ExecuteAsync(null, default);
+            var granted = ConsentSdk.State.Value;
+            var changes = 0;
+            ConsentSdk.StateChanged += _ => changes++;
+            platform.PurposeConsents = purposes;
+            var result = await ConsentSdk.ShowPrivacyOptionsAsync();
+            Assert.That(result.Code, Is.EqualTo(ConsentCode.Changed));
+            Assert.That(changes, Is.EqualTo(1));
+            Assert.That(ConsentSdk.State.Value.AdUserData, Is.EqualTo(userData));
+            Assert.That(ConsentSdk.State.Value.AdPersonalization, Is.EqualTo(personalization));
+            Assert.That(ConsentSdk.State.Value.HasUserConsent, Is.True);
+            Assert.That(granted.Equals(ConsentSdk.State.Value), Is.False);
+        }
+
         private static void Reset() {
             typeof(ConsentSdk).GetMethod("ResetStatics", BindingFlags.Static | BindingFlags.NonPublic)!.Invoke(null, null);
             typeof(BootStep).GetMethod("ResetSession", BindingFlags.Instance | BindingFlags.NonPublic)!.Invoke(ConsentSdk.Boot, null);
@@ -225,8 +265,9 @@ namespace RiseOn.Consent.Tests {
             public bool IsDark { get; set; }
             public bool CanRequestAds { get; set; } = true;
             public bool PrivacyOptionsRequired => true;
-            public bool GdprApplies => true;
+            public bool GdprApplies { get; set; } = true;
             public bool HasPurposeOneConsent => true;
+            public string PurposeConsents { get; set; } = "1111111";
             public string GppString { get; set; } = "";
             public string GppSectionIds => "7";
             public TrackingStatus TrackingStatus => TrackingStatus.Authorized;
