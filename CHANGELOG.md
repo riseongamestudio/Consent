@@ -1,5 +1,9 @@
 # Change log
 
+## [10.3.1] - 2026-12-31
+
+- Explain the AdMob account, app and published-message setup for UMP, including games without ads and testing the form.
+
 ## [10.3.0] - 2026-12-31
 
 - Add advertising user-data and personalization choices to ConsentState, from TCF purposes on Android/iOS and the Editor's simulated answer. Preserve the existing storage-consent and tracking decisions.

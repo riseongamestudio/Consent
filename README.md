@@ -7,6 +7,7 @@ Privacy consent flow for Unity 6000.7, including UMP and iOS tracking decisions.
 - [Requirements](#requirements)
 - [Installation](#installation)
 - [Overview](#overview)
+- [The form](#the-form)
 - [Quick start](#quick-start)
 - [Components](#components)
 - [Change log](#change-log)
@@ -40,7 +41,7 @@ Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep th
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.google", "com.cysharp", "com.annulusgames"] }
   ],
   "dependencies": {
-    "com.riseon.consent": "10.3.0"
+    "com.riseon.consent": "10.3.1"
   }
 }
 ```
@@ -62,6 +63,12 @@ Consent settings are direct authoring assets; there is no separate apply operati
 ## Overview
 
 `ConsentSdk.Boot` runs the consent step through RiseOn Bootstrap. On supported mobile platforms it requests the configured UMP consent and iOS tracking decision. Desktop and WebGL complete with `NotApplicable` without native calls.
+
+## The form
+
+[UMP](https://developers.google.com/admob/unity/privacy) is Google's certified consent form service. It needs an approved AdMob account, your app registered there for its AdMob app ID, and a published [European regulations message](https://support.google.com/admob/answer/10114014) for that app. If no published message applies, UMP can return NotRequired without an error, so the packs treat the player as allowed; an invalid app ID can instead fail the request.
+
+A game without ads uses the same form. You can [edit its text](https://support.google.com/admob/answer/10114015) and [request consent for the app's own use of data](https://support.google.com/admob/answer/10305345), which is off by default. To try it, choose a region under **Testing the form** in Project Settings > RiseOn > Consent and add your test device. This applies to Development Builds on those devices; the Editor uses its stand-in.
 
 ## Quick start
 
