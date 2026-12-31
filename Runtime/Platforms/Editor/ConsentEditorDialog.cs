@@ -17,7 +17,7 @@ namespace RiseOn.Consent.Platforms.Editor {
     /// <summary>Editor-only stand-ins for the forms of UMP, which look the same on both systems.</summary>
     internal static class ConsentEditorDialog {
         internal static void Gdpr(Action consent, Action doNotConsent) {
-            var host = Create($"Welcome to {Application.productName}", $"{Application.productName} asks for your consent to use your personal data to:");
+            var host = Create($"{Application.productName} asks for your consent to use your personal data to:", "");
             AddText(host, "Personalized advertising and content, advertising and content measurement, audience research and services development");
             AddText(host, "Store and/or access information on a device");
             var details = new Label("Your personal data will be processed, and information from your device (cookies, unique identifiers and other device data) may be stored, accessed and shared with third-party vendors, or used by this app alone.");
@@ -28,7 +28,7 @@ namespace RiseOn.Consent.Platforms.Editor {
             var expanded = false;
             var progress = 0f;
             ValueAnimation<float> animation = null;
-            host.Card.Add(new Button(() => {
+            var learnMore = new Button(() => {
                 if (host.Closing) return;
                 expanded = !expanded;
                 if (animation != null) {
@@ -47,7 +47,12 @@ namespace RiseOn.Consent.Platforms.Editor {
                     if (expanded) details.style.height = StyleKeyword.Auto;
                     else details.style.display = DisplayStyle.None;
                 });
-            }) { text = "Learn more" });
+            }) { text = "Learn more" };
+            learnMore.AddToClassList("consent-choice");
+            host.Card.Add(learnMore);
+            details.RegisterCallback<GeometryChangedEvent>(_ => {
+                if (expanded && animation == null) details.style.height = details.MeasureTextSize(details.text, details.contentRect.width, VisualElement.MeasureMode.Exactly, 0, VisualElement.MeasureMode.Undefined).y;
+            });
             details.RegisterCallback<DetachFromPanelEvent>(_ => {
                 if (animation == null) return;
                 animation.onAnimationCompleted = null;
@@ -59,7 +64,7 @@ namespace RiseOn.Consent.Platforms.Editor {
             AddChoice(host, new DialogChoice("Do not consent", doNotConsent));
             host.FocusFirst();
 
-            static void AddText(ConsentEditorDialogHost host, string text) {
+            static void AddText(ConsentFormStandIn host, string text) {
                 var label = new Label(text);
                 label.AddToClassList("message");
                 host.Card.Add(label);
@@ -74,19 +79,18 @@ namespace RiseOn.Consent.Platforms.Editor {
             host.FocusFirst();
         }
 
-        private static ConsentEditorDialogHost Create(string title, string message) {
-            var root = new GameObject("Consent Dialog", typeof(UIDocument), typeof(ConsentEditorDialogHost));
-            UnityEngine.Object.DontDestroyOnLoad(root);
-            var host = root.GetComponent<ConsentEditorDialogHost>();
-            host.Build(title, message, ConsentSettings.Load().sortingOrder);
+        private static ConsentFormStandIn Create(string title, string message) {
+            var host = new ConsentFormStandIn();
+            host.Build(title, message);
             return host;
         }
 
-        private static void AddChoice(ConsentEditorDialogHost host, DialogChoice choice) {
+        private static void AddChoice(ConsentFormStandIn host, DialogChoice choice) {
             var button = new Button(() => {
                 if (host.Closing) return;
                 host.Close(choice.Picked);
             }) { text = choice.Text };
+            button.AddToClassList("consent-choice");
             host.Card.Add(button);
         }
     }

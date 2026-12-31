@@ -22,7 +22,7 @@ namespace RiseOn.Consent.Tests {
 
         [UnityTearDown]
         public IEnumerator Cleanup() {
-            foreach (var host in Object.FindObjectsByType<ConsentEditorDialogHost>()) Object.Destroy(host.gameObject);
+            foreach (var document in Object.FindObjectsByType<UIDocument>().Where(document => document.name == "RiseOn Platform Stand-ins")) Object.Destroy(document.gameObject);
             yield return null;
         }
 
@@ -30,17 +30,17 @@ namespace RiseOn.Consent.Tests {
         public IEnumerator GdprChoiceAndUsOptOutAreDelivered() {
             var consent = false;
             ConsentEditorDialog.Gdpr(() => consent = true, () => Assert.Fail("Wrong GDPR choice"));
-            var host = Object.FindAnyObjectByType<ConsentEditorDialogHost>();
+            var host = ConsentTestView.Document().rootVisualElement.Q("consent-card");
             yield return new WaitForSecondsRealtime(0.1f);
-            Submit(host.Card.Query<Button>().ToList().Single(button => button.text is "Consent"));
+            Submit(host.Query<Button>().ToList().Single(button => button.text is "Consent"));
             yield return new WaitForSecondsRealtime(0.3f);
             Assert.That(consent, Is.True);
             bool? optedOut = null;
             ConsentEditorDialog.UsStates(false, value => optedOut = value);
-            host = Object.FindAnyObjectByType<ConsentEditorDialogHost>();
+            host = ConsentTestView.Document().rootVisualElement.Q("consent-card");
             yield return new WaitForSecondsRealtime(0.1f);
-            host.Card.Q<Toggle>().value = true;
-            Submit(host.Card.Q<Button>());
+            host.Q<Toggle>().value = true;
+            Submit(host.Q<Button>());
             yield return new WaitForSecondsRealtime(0.3f);
             Assert.That(optedOut, Is.True);
         }
@@ -48,14 +48,14 @@ namespace RiseOn.Consent.Tests {
         [UnityTest]
         public IEnumerator NavigationWrapsAndDialogSurvivesSceneUnload() {
             ConsentEditorDialog.Gdpr(() => { }, () => { });
-            var host = Object.FindAnyObjectByType<ConsentEditorDialogHost>();
+            var host = ConsentTestView.Document().rootVisualElement.Q("consent-card");
             yield return new WaitForSecondsRealtime(0.1f);
-            var buttons = host.Card.Query<Button>().ToList();
+            var buttons = host.Query<Button>().ToList();
             buttons[0].Focus();
             using (var move = NavigationMoveEvent.GetPooled(NavigationMoveEvent.Direction.Previous)) buttons[0].SendEvent(move);
-            Assert.That(host.Card.focusController.focusedElement, Is.SameAs(buttons[^1]));
+            Assert.That(host.focusController.focusedElement, Is.SameAs(buttons[^1]));
             using (var move = NavigationMoveEvent.GetPooled(NavigationMoveEvent.Direction.Next)) buttons[^1].SendEvent(move);
-            Assert.That(host.Card.focusController.focusedElement, Is.SameAs(buttons[0]));
+            Assert.That(host.focusController.focusedElement, Is.SameAs(buttons[0]));
             var scene = SceneManager.CreateScene("Consent test scene");
             SceneManager.SetActiveScene(scene);
             yield return SceneManager.UnloadSceneAsync(scene);
@@ -81,12 +81,13 @@ namespace RiseOn.Consent.Tests {
         [UnityTest]
         public IEnumerator DialogFitsViewportAndShortContentIsCentered() {
             ConsentEditorDialog.UsStates(false, _ => { });
-            var host = Object.FindAnyObjectByType<ConsentEditorDialogHost>();
-            var panel = host.GetComponent<UIDocument>().panelSettings;
+            var host = ConsentTestView.Document().rootVisualElement.Q("consent-card");
+            var panel = ConsentTestView.Document().panelSettings;
+            panel.scaleMode = PanelScaleMode.ConstantPixelSize;
             var target = new RenderTexture(360, 800, 24);
             panel.targetTexture = target;
             yield return new WaitForSecondsRealtime(0.2f);
-            var card = host.Card.worldBound;
+            var card = host.worldBound;
             Assert.That(card.width, Is.GreaterThan(0));
             Assert.That(card.xMin, Is.GreaterThanOrEqualTo(15));
             Assert.That(card.xMax, Is.LessThanOrEqualTo(345));

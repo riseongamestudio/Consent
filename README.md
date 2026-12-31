@@ -41,7 +41,7 @@ Install Odin Inspector first. Then add this to `Packages/manifest.json`. Keep th
     { "name": "OpenUPM", "url": "https://package.openupm.com", "scopes": ["com.google", "com.cysharp", "com.annulusgames"] }
   ],
   "dependencies": {
-    "com.riseon.consent": "10.3.1"
+    "com.riseon.consent": "10.3.2"
   }
 }
 ```
@@ -122,3 +122,5 @@ See [CHANGELOG.md](CHANGELOG.md).
 ## License
 
 MIT. See [LICENSE.md](LICENSE.md).
+
+The Editor UMP form uses the white Google card from [the published message structure](https://support.google.com/admob/answer/10114014), with the existing consent, refusal and details expansion. It does not reproduce publisher-specific vendor settings. ATT uses the shared iOS 26 permission card.

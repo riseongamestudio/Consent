@@ -1,5 +1,9 @@
 # Change log
 
+## [10.3.2] - 2026-12-31
+
+- The Editor UMP forms use the shared Platform host and Google's published consent-card shape, with the existing choices and details expansion. ATT uses the shared iOS system card.
+
 ## [10.3.1] - 2026-12-31
 
 - Explain the AdMob account, app and published-message setup for UMP, including games without ads and testing the form.

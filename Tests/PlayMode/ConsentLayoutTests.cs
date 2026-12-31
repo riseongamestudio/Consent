@@ -12,18 +12,18 @@ namespace RiseOn.Consent.Tests {
     internal sealed class ConsentLayoutTests {
         [UnityTearDown]
         public IEnumerator Cleanup() {
-            foreach (var host in Object.FindObjectsByType<ConsentEditorDialogHost>()) Object.Destroy(host.gameObject);
+            foreach (var document in Object.FindObjectsByType<UIDocument>().Where(document => document.name == "RiseOn Platform Stand-ins")) Object.Destroy(document.gameObject);
             yield return null;
         }
 
         [UnityTest]
         public IEnumerator PrivacyCheckboxFitsNarrowViewportsInBothThemesAndStates() {
             ConsentEditorDialog.UsStates(false, _ => { });
-            var host = Object.FindAnyObjectByType<ConsentEditorDialogHost>();
-            var document = host.GetComponent<UIDocument>();
+            var host = ConsentTestView.Document().rootVisualElement.Q("consent-card");
+            var document = ConsentTestView.Document();
             var panel = document.panelSettings;
             panel.scaleMode = PanelScaleMode.ConstantPixelSize;
-            var toggle = host.Card.Q<Toggle>();
+            var toggle = host.Q<Toggle>();
             foreach (var width in new[] { 300, 360 }) {
                 var target = new RenderTexture(width, 800, 24);
                 try {
@@ -54,8 +54,8 @@ namespace RiseOn.Consent.Tests {
                             Assert.That(checkmark.yMax, Is.LessThanOrEqualTo(row.yMax + 0.5f), context);
                             Assert.That(label.xMax, Is.LessThanOrEqualTo(input.xMin + 0.5f), context);
                             Assert.That(label.height, Is.GreaterThanOrEqualTo(toggle.Q<Label>(className: "unity-toggle__label").MeasureTextSize(toggle.label, label.width, VisualElement.MeasureMode.Exactly, 0, VisualElement.MeasureMode.Undefined).y - 0.5f), context);
-                            Assert.That(host.Card.worldBound.xMin, Is.GreaterThanOrEqualTo(15), context);
-                            Assert.That(host.Card.worldBound.xMax, Is.LessThanOrEqualTo(width - 15), context);
+                            Assert.That(host.worldBound.xMin, Is.GreaterThanOrEqualTo(15), context);
+                            Assert.That(host.worldBound.xMax, Is.LessThanOrEqualTo(width - 15), context);
                         }
                     }
                 } finally {
@@ -68,23 +68,23 @@ namespace RiseOn.Consent.Tests {
         [UnityTest]
         public IEnumerator NestedControlsFollowThemeWithOverflowAndCheckboxStates() {
             ConsentEditorDialog.UsStates(false, _ => { });
-            var host = Object.FindAnyObjectByType<ConsentEditorDialogHost>();
-            var document = host.GetComponent<UIDocument>();
-            var root = document.rootVisualElement;
+            var host = ConsentTestView.Document().rootVisualElement.Q("consent-card");
+            var document = ConsentTestView.Document();
+            var root = document.rootVisualElement.Q("consent-form");
             var panel = document.panelSettings;
             panel.scaleMode = PanelScaleMode.ConstantPixelSize;
             var target = new RenderTexture(360, 260, 24);
             try {
                 panel.targetTexture = target;
                 var scroll = root.Q<ScrollView>();
-                var toggle = host.Card.Q<Toggle>();
+                var toggle = host.Q<Toggle>();
                 // Controls added after the initial theme call inherit it too.
                 var input = new TextField("Fixture input");
                 var popup = new DropdownField("Fixture choice", new System.Collections.Generic.List<string> { "One", "Two" }, 0);
                 var foldout = new Foldout { text = "Fixture foldout", value = true };
-                host.Card.Add(input);
-                host.Card.Add(popup);
-                host.Card.Add(foldout);
+                host.Add(input);
+                host.Add(popup);
+                host.Add(foldout);
                 foreach (var dark in new[] { false, true }) {
                     RiseOn.Core.UIToolkitTheme.Apply(root, dark);
                     root.EnableInClassList("riseon-dark", dark);
@@ -92,18 +92,15 @@ namespace RiseOn.Consent.Tests {
                     foreach (var selected in new[] { false, true }) {
                         toggle.value = selected;
                         foreach (var enabled in new[] { true, false }) {
-                            host.Card.SetEnabled(enabled);
+                            host.SetEnabled(enabled);
                             yield return new WaitForSecondsRealtime(0.1f);
                             var context = $"dark={dark}, selected={selected}, enabled={enabled}";
                             Assert.That(scroll.verticalScroller.highValue, Is.GreaterThan(0), context);
-                            AssertColor(scroll.verticalScroller, dark ? new Color32(32, 34, 39, 255) : new Color32(224, 227, 232, 255), context);
-                            AssertColor(scroll.verticalScroller.Q(className: "unity-base-slider__tracker"), dark ? new Color32(32, 34, 39, 255) : new Color32(224, 227, 232, 255), context);
-                            AssertColor(scroll.verticalScroller.Q(className: "unity-base-slider__dragger"), dark ? new Color32(92, 101, 115, 255) : new Color32(145, 153, 166, 255), context);
+                            Assert.That(scroll.horizontalScrollerVisibility, Is.EqualTo(ScrollerVisibility.Hidden), context);
+                            Assert.That(scroll.verticalScrollerVisibility, Is.EqualTo(ScrollerVisibility.Hidden), context);
                             var control = dark ? new Color32(51, 64, 83, 255) : new Color32(235, 241, 252, 255);
-                            AssertColor(scroll.verticalScroller.lowButton, control, context);
-                            AssertColor(scroll.verticalScroller.highButton, control, context);
                             AssertColor(toggle.Q(className: "unity-toggle__checkmark"), control, context);
-                            AssertColor(host.Card.Q<Button>(), control, context);
+                            AssertColor(host.Q<Button>(), dark ? control : new Color32(26, 98, 218, 255), context);
                             AssertColor(input.Q(className: "unity-base-text-field__input"), control, context);
                             AssertColor(popup.Q(className: "unity-base-popup-field__input"), control, context);
                             var text = dark ? new Color32(238, 238, 240, 255) : new Color32(25, 25, 25, 255);
@@ -140,19 +137,19 @@ namespace RiseOn.Consent.Tests {
         [UnityTest]
         public IEnumerator PointerOpenedDropdownUsesViewThemeWithoutPriorFieldFocus() {
             ConsentEditorDialog.UsStates(false, _ => { });
-            var host = Object.FindAnyObjectByType<ConsentEditorDialogHost>();
-            var document = host.GetComponent<UIDocument>();
-            var root = document.rootVisualElement;
+            var host = ConsentTestView.Document().rootVisualElement.Q("consent-card");
+            var document = ConsentTestView.Document();
+            var root = document.rootVisualElement.Q("consent-form");
             var panel = document.panelSettings;
             panel.scaleMode = PanelScaleMode.ConstantPixelSize;
             var target = new RenderTexture(360, 380, 24);
             try {
                 panel.targetTexture = target;
-                host.Card.Clear();
+                host.Clear();
                 var choice = new DropdownField("Choose", new System.Collections.Generic.List<string> { "One", "Two" }, 0);
                 var button = new Button { text = "Other focus" };
-                host.Card.Add(choice);
-                host.Card.Add(button);
+                host.Add(choice);
+                host.Add(button);
                 RiseOn.Core.UIToolkitTheme.Apply(root, true);
                 yield return new WaitForSecondsRealtime(0.1f);
                 button.Focus();
@@ -175,9 +172,9 @@ namespace RiseOn.Consent.Tests {
         [UnityTest]
         public IEnumerator OpenDropdownKeepsItsViewThemeAcrossSharedPanelAndLifetime() {
             ConsentEditorDialog.UsStates(false, _ => { });
-            var host = Object.FindAnyObjectByType<ConsentEditorDialogHost>();
-            var document = host.GetComponent<UIDocument>();
-            var root = document.rootVisualElement;
+            var host = ConsentTestView.Document().rootVisualElement.Q("consent-card");
+            var document = ConsentTestView.Document();
+            var root = document.rootVisualElement.Q("consent-form");
             var panel = document.panelSettings;
             panel.scaleMode = PanelScaleMode.ConstantPixelSize;
             var target = new RenderTexture(360, 380, 24);
@@ -186,9 +183,9 @@ namespace RiseOn.Consent.Tests {
             sibling.Add(siblingChoice);
             try {
                 panel.targetTexture = target;
-                host.Card.Clear();
+                host.Clear();
                 var choice = new DropdownField("Choose", new System.Collections.Generic.List<string> { "One", "Two", "Three" }, 0);
-                host.Card.Add(choice);
+                host.Add(choice);
                 root.panel.visualTree.Add(sibling);
                 sibling.style.position = Position.Absolute;
                 sibling.style.top = 0;
@@ -289,25 +286,25 @@ namespace RiseOn.Consent.Tests {
         [UnityTest]
         public IEnumerator LearnMoreAnimatesLayoutBothWaysAndCanReverseWhileRunning() {
             ConsentEditorDialog.Gdpr(() => { }, () => { });
-            var host = Object.FindAnyObjectByType<ConsentEditorDialogHost>();
-            var panel = host.GetComponent<UIDocument>().panelSettings;
+            var host = ConsentTestView.Document().rootVisualElement.Q("consent-card");
+            var panel = ConsentTestView.Document().panelSettings;
             panel.scaleMode = PanelScaleMode.ConstantPixelSize;
             var target = new RenderTexture(300, 1000, 24);
             try {
                 panel.targetTexture = target;
-                yield return new WaitForSecondsRealtime(0.2f);
-                var details = host.Card.Q<Label>("consent-details");
-                var button = host.Card.Query<Button>().ToList().Single(item => item.text is "Learn more");
-                var collapsedHeight = host.Card.worldBound.height;
+                yield return new WaitForSecondsRealtime(0.35f);
+                var details = host.Q<Label>("consent-details");
+                var button = host.Query<Button>().ToList().Single(item => item.text is "Learn more");
+                var collapsedHeight = host.worldBound.height;
                 Assert.That(details.resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
                 Submit(button);
                 Assert.That(details.resolvedStyle.opacity, Is.Zero);
-                yield return ObserveMotion(host, details, collapsedHeight);
-                var expandedHeight = host.Card.worldBound.height;
+                yield return ObserveMotion(host, details, collapsedHeight, true);
+                var expandedHeight = host.worldBound.height;
                 var measuredHeight = details.MeasureTextSize(details.text, details.contentRect.width, VisualElement.MeasureMode.Exactly, 0, VisualElement.MeasureMode.Undefined).y;
                 Assert.That(details.resolvedStyle.opacity, Is.EqualTo(1).Within(0.01f));
                 Assert.That(details.resolvedStyle.height, Is.EqualTo(measuredHeight).Within(0.5f));
-                Assert.That(expandedHeight - collapsedHeight, Is.EqualTo(details.resolvedStyle.height + details.resolvedStyle.marginBottom).Within(1));
+                Assert.That(expandedHeight - collapsedHeight, Is.EqualTo(details.worldBound.height + details.resolvedStyle.marginBottom * details.worldTransform.lossyScale.y).Within(1));
                 panel.scale = 0.8f;
                 yield return new WaitForSecondsRealtime(0.05f);
                 measuredHeight = details.MeasureTextSize(details.text, details.contentRect.width, VisualElement.MeasureMode.Exactly, 0, VisualElement.MeasureMode.Undefined).y;
@@ -316,9 +313,9 @@ namespace RiseOn.Consent.Tests {
                 yield return new WaitForSecondsRealtime(0.05f);
                 Submit(button);
                 Assert.That(details.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
-                yield return ObserveMotion(host, details, collapsedHeight);
+                yield return ObserveMotion(host, details, collapsedHeight, false);
                 Assert.That(details.resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
-                Assert.That(host.Card.worldBound.height, Is.EqualTo(collapsedHeight).Within(1));
+                Assert.That(host.worldBound.height, Is.EqualTo(collapsedHeight).Within(1));
                 Submit(button);
                 yield return new WaitForSecondsRealtime(0.04f);
                 var partial = details.resolvedStyle.opacity;
@@ -327,16 +324,16 @@ namespace RiseOn.Consent.Tests {
                 Assert.That(details.style.opacity.value, Is.EqualTo(partial).Within(0.01f));
                 yield return new WaitForSecondsRealtime(0.03f);
                 Submit(button);
-                yield return new WaitForSecondsRealtime(0.25f);
+                yield return Finish(details, true);
                 Assert.That(details.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
                 Assert.That(details.resolvedStyle.opacity, Is.EqualTo(1).Within(0.01f));
-                Assert.That(host.Card.worldBound.height, Is.EqualTo(expandedHeight).Within(1));
+                Assert.That(host.worldBound.height, Is.EqualTo(expandedHeight).Within(1));
                 Submit(button);
                 Submit(button);
                 Submit(button);
-                yield return new WaitForSecondsRealtime(0.25f);
+                yield return Finish(details, false);
                 Assert.That(details.resolvedStyle.display, Is.EqualTo(DisplayStyle.None));
-                Assert.That(host.Card.worldBound.height, Is.EqualTo(collapsedHeight).Within(1));
+                Assert.That(host.worldBound.height, Is.EqualTo(collapsedHeight).Within(1));
             } finally {
                 panel.targetTexture = null;
                 Object.Destroy(target);
@@ -348,7 +345,12 @@ namespace RiseOn.Consent.Tests {
                 button.SendEvent(submit);
             }
 
-            static IEnumerator ObserveMotion(ConsentEditorDialogHost host, Label details, float collapsedHeight) {
+            static IEnumerator Finish(Label details, bool opening) {
+                var until = Time.realtimeSinceStartup + 1;
+                while (Time.realtimeSinceStartup < until && (opening ? details.resolvedStyle.opacity < .999f : details.resolvedStyle.display is not DisplayStyle.None)) yield return null;
+            }
+
+            static IEnumerator ObserveMotion(VisualElement host, Label details, float collapsedHeight, bool opening) {
                 var intermediate = false;
                 var until = Time.realtimeSinceStartup + 0.3f;
                 while (Time.realtimeSinceStartup < until) {
@@ -357,10 +359,11 @@ namespace RiseOn.Consent.Tests {
                     if (opacity <= 0.001f || opacity >= 0.999f) continue;
                     intermediate = true;
                     Assert.That(details.resolvedStyle.display, Is.EqualTo(DisplayStyle.Flex));
-                    Assert.That(host.Card.worldBound.height - collapsedHeight, Is.EqualTo(details.resolvedStyle.height + details.resolvedStyle.marginBottom).Within(1));
-                    Debug.Log($"Learn more intermediate: opacity={opacity}, details={details.worldBound.height}, card={host.Card.worldBound.height}");
+                    Assert.That(host.worldBound.height - collapsedHeight, Is.EqualTo(details.worldBound.height + details.resolvedStyle.marginBottom * details.worldTransform.lossyScale.y).Within(1));
+                    Debug.Log($"Learn more intermediate: opacity={opacity}, details={details.worldBound.height}, card={host.worldBound.height}");
                 }
                 Assert.That(intermediate, Is.True, "The details and card must pass through intermediate layout and opacity values.");
+                yield return Finish(details, opening);
             }
         }
     }
